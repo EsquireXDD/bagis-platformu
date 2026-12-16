@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_button %}
+{% block title %}Bağış Yönetimi — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head" style="padding-bottom:28px">
+  <div class="container">
+    <span class="eyebrow reveal">Yönetim</span>
+    <h1 class="reveal" style="--d:.05s">Bağışlar</h1>
+    <p class="lead reveal" style="--d:.1s">Bekleyen EFT/havale bildirimlerini onayla veya iade süreçlerini yönet.</p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:96px">
+  {% include "admin/_nav.html" %}
+
+  <div class="cat-pills reveal">
+    {% set filters = [('', 'Tümü'), ('pending', 'Beklemede'), ('completed', 'Tamamlandı'), ('refunded', 'İade Edildi')] %}
+    {% for key, label in filters %}
+      <a href="{{ url_for('admin.donations', durum=key) if key else url_for('admin.donations') }}" class="cat-pill {{ 'active' if status == key }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if donations %}
+    <div class="card reveal">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Bağışçı</th>
+              <th>Kampanya</th>
+              <th>Tutar</th>
+              <th>Durum</th>
+              <th>Tarih</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in donations %}
+              <tr>
+                <td class="xs dim tabular">#{{ d.id }}</td>
+                <td>
+                  <div style="font-weight:500">{{ d.donor_display_name }}</div>
+                  {% if d.is_anonymous %}<div class="xs dim">({{ d.user.name }})</div>{% endif %}
+                </td>
+                <td><a class="t-title small" href="{{ url_for('campaigns.detail', campaign_id=d.campaign_id) }}">{{ d.campaign.title }}</a></td>
+                <td class="tabular" style="font-weight:600">{{ d.amount|tl }}</td>
+                <td><span class="badge badge-{{ d.status_color }}">{{ d.status_label }}</span></td>
+                <td class="small dim nowrap">{{ d.created_at|tarih(true) }}</td>
+                <td>
+                  <div class="actions">
+                    {% if d.payment_status == 'pending' %}
+                      {{ post_button(url_for('admin.donation_action', donation_id=d.id, action='onayla'), 'Onayla', 'btn btn-xs btn-success', 'bi-check-lg') }}
+                    {% endif %}
+                    {% if d.payment_status in ('pending', 'completed') %}
+                      {{ post_button(url_for('admin.donation_action', donation_id=d.id, action='iade'), 'İade et', 'btn btn-xs btn-danger', 'bi-arrow-counterclockwise', 'Bu bağış iade edilsin mi?') }}
+                    {% else %}
+                      <span class="xs dim">—</span>
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty reveal">
+      <i class="bi bi-receipt"></i>
+      Bu filtrede bağış kaydı bulunamadı.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% set ep = request.endpoint or '' %}
+<nav class="panel-nav" aria-label="Yönetim paneli menüsü">
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'active' if ep == 'admin.dashboard' }}">
+    <i class="bi bi-speedometer2"></i> Genel bakış
+  </a>
+  <a href="{{ url_for('admin.campaigns') }}" class="{{ 'active' if ep == 'admin.campaigns' }}">
+    <i class="bi bi-megaphone"></i> Kampanyalar
+    {% if pending_count is defined and pending_count > 0 %}
+      <span class="dot-count">{{ pending_count }}</span>
+    {% endif %}
+  </a>
+  <a href="{{ url_for('admin.donations') }}" class="{{ 'active' if ep == 'admin.donations' }}">
+    <i class="bi bi-receipt"></i> Bağışlar
+  </a>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if ep == 'admin.users' }}">
+    <i class="bi bi-people"></i> Kullanıcılar
+  </a>
+</nav>

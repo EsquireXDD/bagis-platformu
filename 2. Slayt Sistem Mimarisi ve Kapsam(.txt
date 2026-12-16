@@ -1,0 +1,23 @@
+2. Slayt: Sistem Mimarisi ve Kapsam(Slaytı açtığında)
+
+"Projemin temel amacı; hayırseverler ile kampanya sahiplerini güvenilir bir veritabanı altyapısında, tek bir çatı altında buluşturmaktı. Tasarım sürecinde GoFundMe ve Change.org gibi başarılı global örneklerden ilham aldım.   Sistemimizde üç temel rol bulunuyor:Kampanyaları inceleyip destek olan Bağışçılar,   Kampanyalarını oluşturup güncellemeleri yöneten Kampanya Sahipleri,   Ve sistemin onay mekanizmasını çalıştıran Sistem Yöneticileri (Admin).
+Sistem, kimlik doğrulamadan REST API'ye kadar toplam 7 temel modül üzerinden entegre şekilde çalışıyor."   
+3. Slayt: Yaşam Döngüsü ve İş Kuralları(Slaytı açtığında)
+
+"Bir kampanyanın sistemdeki yaşam döngüsü katı iş kurallarına (business rules) bağlıdır. Bir kampanya oluşturulduğunda ilk olarak 'Taslak (Draft)' durumundadır. Sahibi bunu yayınladığında 'Aktif' olur ve Admin onayına düşer.   Buradaki en kritik kuralımız şudur: Sadece Admin tarafından onaylanmış (Approved) kampanyalar bağış alabilir. Eğer toplanan bağış, hedeflenen miktara ulaşırsa (current_amount >= goal_amount) sistem kampanyayı otomatik olarak 'Tamamlandı (Completed)' statüsüne çeker. İptal edilen projelerde ise sistemdeki kayıtlı bağışlar iade (refund) sürecine girer."  
+
+ 4. Slayt: Veri Mimarisi(Slaytı açtığında)
+
+"İşin mutfağına, yani veri mimarisine gelirsek; sistemimiz veri tekrarını önleyen 7 tablodan oluşuyor.   Kullanıcılar ile kampanyalar, bağışlar ve yorumlar arasında Bire-Çok (1:N) bir ilişki kurdum. Yani bir kullanıcı birden fazla bağış yapabiliyor veya kampanya açabiliyor. Ancak kategoriler kısmında farklı bir yapı gerekti. Bir kampanya hem 'Eğitim' hem de 'Afet Yardımı' kategorisinde olabileceği için burada Çoktan-Çoğa (N:N) bir ilişki doğdu. Bunu da campaign_categories isimli bir köprü (junction) tablo oluşturarak çözdüm."  
+ 5. ve 6. Slayt: Tabloların Kapsamı ve İşlem Tabloları(Bu iki slaytı hızlı geçebilirsin, detayda boğulmamak için)
+
+"Bu slaytlarda tablolarımızın detaylarını görüyorsunuz. Kullanıcı rollerini tutan 'users', kampanyaları tutan 'campaigns' ve bağış işlemlerini tutan 'donations' tablolarımızda Foreign Key kısıtlamalarıyla veri bütünlüğünü güvence altına aldım."   
+7. Slayt: Veritabanı Tasarım İlkeleri(Slaytı açtığında)
+
+"Veritabanı tasarımında en çok dikkat ettiğim konulardan biri Normalizasyondu. Sistemimiz 3. Normal Form (3NF) standartlarına tam uyumludur. Tablolarda tekrarlayan veriler veya kısmi bağımlılıklar yoktur; örneğin bağış tablosunda kullanıcının adı değil, sadece user_id tutulur.   Fakat performansı artırmak adına bilinçli bir denormalizasyon kararı da aldım. Her anasayfa yüklendiğinde bağışları baştan sona toplatmak (SUM) veritabanını yoracağı için, campaigns tablosunda current_amount isimli bir alan oluşturarak toplanan miktarı anlık olarak orada saklamayı tercih ettim."   
+8. ve 9. Slayt: SQL Sorgu İncelemesi(Slaytı açtığında)
+
+"Yönetici paneli ve istatistikler için gelişmiş SQL sorguları kullandık. 8. slaytta gördüğünüz gibi; bağışçıları ve kampanya başlıklarını eşleştirmek için JOIN işlemleriyle 3 farklı tabloyu (donations, users, campaigns) birleştirdim ve tarih sırasına göre listeledim.   slaytta ise, kategorilere göre toplam bağış miktarını bulmak için LEFT JOIN ve GROUP BY kullanarak istatistiksel bir raporlama (Toplulaştırma) sorgusu oluşturdum."  
+ 10. Slayt: Teknoloji Katmanları (Kapanış)(Slaytı açtığında)
+
+"Son olarak projemin teknoloji yığınından bahsetmek istiyorum.Backend tarafında Python ve Flask framework'ünü kullandım.   Veritabanı işlemlerini ham SQL yazmak yerine SQLAlchemy ORM ile nesne tabanlı olarak yürüttüm.   Veritabanı olarak geliştirme aşamasında SQLite kullandım.   Frontend tarafında ise Jinja2 şablonları ve Bootstrap 5 kullanarak responsive bir arayüz tasarladım.   Ayrıca kullanıcı şifrelerini veritabanında düz metin yerine SHA256 ile hashleyerek güvenlik katmanı oluşturdum.   Beni dinlediğiniz için çok teşekkür ederim. Projenin mimarisi veya kod yapısıyla ilgili sorularınız varsa memnuniyetle yanıtlamak isterim."

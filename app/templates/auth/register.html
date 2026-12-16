@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Kayıt ol — Umut{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-visual">
+    <canvas class="hero-canvas" aria-hidden="true"></canvas>
+    <div class="hero-orb" aria-hidden="true"></div>
+    <div class="auth-hero">
+      <span class="eyebrow festive-only">Umut Topluluğu · 2027</span>
+      <span class="eyebrow classic-only">Umut Topluluğu</span>
+      <h2 class="hero-title festive-only" style="font-size:clamp(3rem, 5.6vw, 5.2rem); margin:24px 0">
+        <span class="line"><span>Bu kış</span></span>
+        <span class="line"><span>birinin en <em>güzel</em></span></span>
+        <span class="line"><span><span class="accent-word">hediyesi ol.</span></span></span>
+      </h2>
+      <h2 class="hero-title classic-only" style="font-size:clamp(3rem, 5.6vw, 5.2rem); margin:24px 0">
+        <span class="line"><span>İyiliğin</span></span>
+        <span class="line"><span><em>izini</em> birlikte</span></span>
+        <span class="line"><span><span class="accent-word">sür.</span></span></span>
+      </h2>
+      <p class="lead festive-only">Birkaç saniyede katıl; ister bir hayale ortak ol, ister kendi kampanyanı başlat.</p>
+      <p class="lead classic-only">Ücretsiz hesabını oluştur; ister güvendiğin kampanyalara destek ol, ister kendi projeni başlat.</p>
+    </div>
+  </div>
+
+  <div class="auth-form">
+    <div class="auth-form-inner reveal">
+      <span class="eyebrow">Topluluğa katıl</span>
+      <h1>Hesap oluştur</h1>
+      <p class="muted mb-4">Zaten üye misin? <a class="link" href="{{ url_for('auth.login') }}">Giriş yap</a></p>
+
+      <form method="post" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="field">
+          <label class="label" for="name">Ad soyad</label>
+          <label class="input-icon"><i class="bi bi-person"></i>
+            <input class="input" id="name" name="name" value="{{ form.name }}" required minlength="2" autocomplete="name" placeholder="Adın ve soyadın">
+          </label>
+        </div>
+        <div class="field">
+          <label class="label" for="email">E-posta</label>
+          <label class="input-icon"><i class="bi bi-envelope"></i>
+            <input class="input" id="email" type="email" name="email" value="{{ form.email }}" required autocomplete="email" placeholder="ornek@eposta.com">
+          </label>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label class="label" for="password">Şifre</label>
+            <input class="input" id="password" type="password" name="password" required minlength="6" autocomplete="new-password" placeholder="Örn. Umut!2026">
+          </div>
+          <div class="field">
+            <label class="label" for="password2">Şifre (tekrar)</label>
+            <input class="input" id="password2" type="password" name="password2" required minlength="6" autocomplete="new-password" placeholder="Tekrar gir">
+          </div>
+        </div>
+        <p class="xs muted">Şifre en az 6 karakter olmalı; en az <b>1 büyük harf</b>, <b>1 küçük harf</b> ve <b>1 sembol</b> (örn. <code>!@#$%.*</code>) içermelidir.</p>
+        <button class="btn btn-primary btn-lg btn-block magnetic" data-strength="0.15" type="submit"><span class="btn-label">Hesabımı oluştur <i class="bi bi-arrow-right arrow"></i></span></button>
+        <p class="xs dim text-center">Şifren veritabanında düz metin olarak değil, PBKDF2-SHA256 ile hashlenerek saklanır.</p>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Güvenli Ödeme — {{ campaign.title }} | Umut{% endblock %}
+
+{% block content %}
+<section class="page-head" style="padding-bottom:24px">
+  <div class="container container-narrow">
+    <a href="{{ url_for('campaigns.detail', campaign_id=campaign.id) }}" class="btn btn-sm btn-ghost mb-3">
+      <i class="bi bi-arrow-left"></i> Kampanyaya dön
+    </a>
+    <span class="eyebrow">iyzico 3D Secure · Sandbox</span>
+    <h1 class="mt-2">Ödemeyi tamamla</h1>
+    <p class="lead mt-2">
+      <b style="color:var(--text)">{{ campaign.title }}</b> kampanyasına
+      <b class="accent tabular">{{ donation.amount|tl }}</b> bağış yapıyorsun.
+    </p>
+    {% if donation.amount >= 100000 %}
+      <p class="xs muted mt-2">
+        <i class="bi bi-info-circle accent"></i> iyzico Sandbox test ortamı tek işlemde 100.000 ₺ üstünü kısıtladığı için kart doğrulaması ₺1 üzerinden yapılır; onaylandığında kampanyaya tam <b>{{ donation.amount|tl }}</b> işlenir.
+      </p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="container container-narrow" style="padding-bottom:96px">
+  <div class="card card-pad" style="background:#ffffff; color:#111114; border-radius:var(--radius-lg)">
+    <div id="iyzipay-checkout-form" class="responsive"></div>
+    {{ checkout_form|safe }}
+  </div>
+
+  <p class="xs dim text-center mt-3">
+    <i class="bi bi-shield-lock"></i> Kart bilgilerin sunucumuzda saklanmaz; işlem doğrudan iyzico 3D Secure altyapısı üzerinden gerçekleşir.
+  </p>
+</section>
+{% endblock %}

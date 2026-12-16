@@ -1,0 +1,75 @@
+{# Yeniden kullanılabilir arayüz parçaları #}
+
+{% macro cover(campaign, large=False, show_meta=True) -%}
+  {% set first = campaign.categories[0] if campaign.categories else None %}
+  {% set hues = {
+    'Eğitim': (22, 250), 'Sağlık': (8, 330), 'Afet Yardımı': (14, 35), 'Çevre': (26, 150),
+    'Hayvan Hakları': (18, 280), 'Kişisel İhtiyaç': (16, 355), 'Eğlence': (285, 20),
+    'Teknoloji ve İnovasyon': (205, 260), 'Kültür ve Sanat': (320, 35), 'Spor': (42, 14),
+    'Girişimcilik': (15, 220), 'Çocuk ve Gençlik': (38, 310), 'Engelli Desteği': (195, 25),
+    'Gıda ve Beslenme': (30, 120), 'Kadın ve Eşitlik': (335, 270), 'Bilim ve Araştırma': (180, 240),
+    'Topluluk ve Mahalle': (24, 190)
+  } %}
+  {% set h = hues.get(first.name if first else '', (18, 340)) %}
+  <div class="cover {{ 'cover-lg' if large }}" style="--h1: {{ h[0] }}; --h2: {{ h[1] }};">
+    {% if campaign.image_url %}
+      <img src="{{ campaign.image_url }}" alt="{{ campaign.title }}" loading="lazy" onerror="this.remove()">
+    {% endif %}
+    <div class="cover-art"><i class="bi {{ first.icon if first else 'bi-heart' }} cover-icon"></i></div>
+    {% if show_meta %}
+      <div class="cover-tags">
+        {% for cat in campaign.categories %}<span class="tag"><i class="bi {{ cat.icon }}"></i>{{ cat.name }}</span>{% endfor %}
+      </div>
+      {% if campaign.status != 'approved' %}
+        <div class="cover-status"><span class="badge badge-{{ campaign.status_color }}">{{ campaign.status_label }}</span></div>
+      {% endif %}
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro progress(campaign, large=False) -%}
+  <div class="progress {{ 'progress-lg' if large }}" data-animate>
+    <div class="progress-bar {{ 'done' if campaign.status == 'completed' }}" data-width="{{ campaign.progress }}"></div>
+  </div>
+{%- endmacro %}
+
+{% macro user_avatar(user, cls='', anonymous=False, style='') -%}
+  <span class="avatar {{ cls }}"{% if style %} style="{{ style }}"{% endif %}>
+    {% if anonymous %}?{% elif user and user.avatar_url %}<img src="{{ user.avatar_url }}" alt="{{ user.name }}" loading="lazy">{% elif user and user.name %}{{ user.name[:1] }}{% else %}?{% endif %}
+  </span>
+{%- endmacro %}
+
+{% macro campaign_card(campaign, delay=0) -%}
+  <a href="{{ url_for('campaigns.detail', campaign_id=campaign.id) }}" class="card campaign-card spotlight reveal" style="--d: {{ delay }}s">
+    {{ cover(campaign) }}
+    <div class="campaign-card-body">
+      <div class="flex items-center gap-2 xs muted wrap">
+        {{ user_avatar(campaign.creator, style='width:22px;height:22px;font-size:.65rem') }}
+        {{ campaign.creator.name }}
+        {% if campaign.status == 'approved' and campaign.end_date %}
+          <span class="countdown-pill tabular" style="margin-left:auto" data-countdown="{{ campaign.end_iso }}"><i class="bi bi-stopwatch"></i><span>…</span></span>
+        {% endif %}
+      </div>
+      <h3>{{ campaign.title }}</h3>
+      <p class="desc">{{ campaign.description }}</p>
+      <div class="foot">
+        {{ progress(campaign) }}
+        <div class="meta">
+          <span><strong class="tabular">{{ campaign.current_amount|tl }}</strong> toplandı</span>
+          <span class="nowrap">%{{ campaign.progress|int }} · {{ campaign.goal_amount|tl }}</span>
+        </div>
+      </div>
+    </div>
+  </a>
+{%- endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro post_button(action, label, cls='btn btn-sm', icon=None, confirm=None) -%}
+  <form method="post" action="{{ action }}" {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+    {{ csrf() }}
+    <button type="submit" class="{{ cls }}">{% if icon %}<i class="bi {{ icon }}"></i>{% endif %}{{ label }}</button>
+  </form>
+{%- endmacro %}

@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_button %}
+{% block title %}Yönetim Paneli — Umut{% endblock %}
+
+{% block content %}
+{% set pending_count = status_counts.get('active', 0) %}
+{% set total_campaigns = status_counts.values()|sum %}
+
+<section class="page-head" style="padding-bottom:28px">
+  <div class="container">
+    <span class="eyebrow reveal">Yönetim</span>
+    <h1 class="reveal" style="--d:.05s">Sistem <span class="text-gradient">kontrol merkezi.</span></h1>
+    <p class="lead reveal" style="--d:.1s">Onay bekleyen kampanyaları incele, kategori bazlı SQL raporlarını ve son bağış akışını tek ekrandan takip et.</p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:96px">
+  {% include "admin/_nav.html" %}
+
+  <!-- KPI Satırı -->
+  <div class="bento mb-4">
+    <div class="card spotlight kpi b-span-3 reveal" data-animate>
+      <div class="kpi-top"><span>Toplanan bağış</span><i class="bi bi-cash-coin accent"></i></div>
+      <div class="kpi-value tabular" data-count="{{ totals.raised|round(0, 'floor')|int }}" data-prefix="₺">₺0</div>
+      <span class="xs muted">{{ totals.cnt }} toplam bağış kaydı</span>
+    </div>
+    <div class="card spotlight kpi b-span-3 reveal" style="--d:.05s" data-animate>
+      <div class="kpi-top"><span>Onay bekleyen</span><i class="bi bi-hourglass-split" style="color:var(--warn)"></i></div>
+      <div class="kpi-value tabular" data-count="{{ pending_count }}">0</div>
+      <span class="xs muted">İnceleme sırasındaki kampanya</span>
+    </div>
+    <div class="card spotlight kpi b-span-3 reveal" style="--d:.1s" data-animate>
+      <div class="kpi-top"><span>Toplam kullanıcı</span><i class="bi bi-people"></i></div>
+      <div class="kpi-value tabular" data-count="{{ user_count }}">0</div>
+      <span class="xs muted">Bağışçı, sahip ve yönetici</span>
+    </div>
+    <div class="card spotlight kpi b-span-3 reveal" style="--d:.15s" data-animate>
+      <div class="kpi-top"><span>Bekleyen / İade</span><i class="bi bi-arrow-counterclockwise"></i></div>
+      <div class="kpi-value tabular" style="font-size:1.55rem">{{ totals.pending|tl }} <span class="dim">/</span> {{ totals.refunded|tl }}</div>
+      <span class="xs muted">EFT onayı &amp; iade toplamı</span>
+    </div>
+  </div>
+
+  <!-- Onay Sırası + Kampanya Durum Dağılımı -->
+  <div class="bento mb-4">
+    <div class="card card-pad b-span-7 reveal">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h3>Onay bekleyen kampanyalar</h3>
+          <p class="xs muted mt-1">Sadece onayladığın kampanyalar bağış kabul edebilir.</p>
+        </div>
+        <a href="{{ url_for('admin.campaigns', durum='active') }}" class="btn btn-xs btn-ghost">Tümünü gör</a>
+      </div>
+
+      {% if pending_campaigns %}
+        <div>
+          {% for c in pending_campaigns %}
+            <div class="pending-item wrap">
+              <div class="grow">
+                <a class="t-title" href="{{ url_for('campaigns.detail', campaign_id=c.id) }}">{{ c.title }}</a>
+                <div class="xs muted mt-1">
+                  {{ c.creator.name }} · Hedef: <b class="tabular" style="color:var(--text)">{{ c.goal_amount|tl }}</b>
+                  · {{ c.created_at|tarih }}
+                </div>
+              </div>
+              <div class="actions">
+                {{ post_button(url_for('admin.approve', campaign_id=c.id), 'Onayla', 'btn btn-xs btn-success', 'bi-check-lg') }}
+                {{ post_button(url_for('admin.reject', campaign_id=c.id), 'Reddet', 'btn btn-xs btn-danger', 'bi-x-lg', 'Kampanya reddedilsin mi?') }}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty" style="padding:36px 20px">
+          <i class="bi bi-check2-circle" style="color:var(--ok)"></i>
+          Onay bekleyen kampanya yok. Her şey güncel!
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card card-pad b-span-5 reveal" style="--d:.08s">
+      <h3>Kampanya durumları</h3>
+      <p class="xs muted mt-1">Toplam {{ total_campaigns }} kampanyanın yaşam döngüsü dağılımı</p>
+
+      {% set colors = [
+        ('approved', 'Yayında', 'var(--ok)'),
+        ('active', 'Onay Bekliyor', 'var(--warn)'),
+        ('completed', 'Tamamlandı', 'var(--accent)'),
+        ('draft', 'Taslak', 'var(--text-3)'),
+        ('cancelled', 'İptal', 'var(--danger)'),
+      ] %}
+      <div class="status-strip mt-4">
+        {% for key, label, col in colors %}
+          {% set n = status_counts.get(key, 0) %}
+          {% if n > 0 %}
+            <span style="flex:{{ n }}; background:{{ col }}" title="{{ label }}: {{ n }}"></span>
+          {% endif %}
+        {% endfor %}
+      </div>
+      <div class="legend">
+        {% for key, label, col in colors %}
+          <span><i style="background:{{ col }}"></i>{{ label }}: <b class="tabular" style="color:var(--text)">{{ status_counts.get(key, 0) }}</b></span>
+        {% endfor %}
+      </div>
+
+      <hr class="divider">
+
+      <h4 class="mb-2">En çok destek verenler</h4>
+      <div class="feed">
+        {% for d in top_donors %}
+          <div class="feed-item">
+            <span class="avatar">{{ d.name[:1] }}</span>
+            <div class="grow">
+              <div class="t" style="font-weight:500">{{ d.name }}</div>
+              <div class="xs dim">{{ d.donation_count }} bağış</div>
+            </div>
+            <span class="feed-amount tabular">{{ d.total|tl }}</span>
+          </div>
+        {% else %}
+          <p class="xs muted">Henüz tamamlanmış bağış yok.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- GROUP BY Kategori Raporu + JOIN Son Bağışlar -->
+  <div class="bento">
+    <div class="card card-pad b-span-5 reveal" data-animate>
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h3>Kategori istatistikleri</h3>
+          <p class="xs muted mt-1">SQL <span class="mono">LEFT JOIN + GROUP BY</span> raporu</p>
+        </div>
+      </div>
+      <div class="bar-list mt-3">
+        {% for row in category_totals %}
+          {% set pct = ((row.total_amount / max_cat) * 100)|round(1) if max_cat else 0 %}
+          <div>
+            <div class="bar-item-head">
+              <span><b>{{ row.category_name }}</b> <span class="xs muted">· {{ row.campaign_count }} kampanya, {{ row.donation_count }} bağış</span></span>
+              <span class="tabular" style="font-weight:600">{{ row.total_amount|tl }}</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar" data-width="{{ pct }}"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card card-pad b-span-7 reveal" style="--d:.08s">
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <h3>Son bağışlar</h3>
+          <p class="xs muted mt-1">SQL <span class="mono">3-tablo JOIN</span> (donations · users · campaigns)</p>
+        </div>
+        <a href="{{ url_for('admin.donations') }}" class="btn btn-xs btn-ghost">Tüm bağışlar</a>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Bağışçı</th>
+              <th>Kampanya</th>
+              <th>Tutar</th>
+              <th>Durum</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in recent %}
+              {% set badge_map = {'completed': ('Tamamlandı', 'success'), 'pending': ('Beklemede', 'warning'), 'refunded': ('İade Edildi', 'danger')} %}
+              {% set st = badge_map.get(r.payment_status, (r.payment_status, 'secondary')) %}
+              <tr>
+                <td>
+                  <div style="font-weight:500">{{ r.donor_name }}</div>
+                  {% if r.donor_name == 'Anonim Bağışçı' %}
+                    <div class="xs dim">({{ r.real_name }})</div>
+                  {% endif %}
+                </td>
+                <td><a class="t-title small" href="{{ url_for('campaigns.detail', campaign_id=r.campaign_id) }}">{{ r.campaign_title }}</a></td>
+                <td class="tabular" style="font-weight:600">{{ r.amount|tl }}</td>
+                <td><span class="badge badge-{{ st[1] }}">{{ st[0] }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

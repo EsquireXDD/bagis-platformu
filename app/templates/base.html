@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0A0A0C">
+  <meta name="description" content="Umut — güvenilir, şeffaf ve denetimli bağış platformu. Onaylı kampanyalara destek ol, iyiliğin izini adım adım takip et.">
+  <title>{% block title %}Umut — İyiliğin izini sür{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2322C55E'/%3E%3Cpath d='M16 24s-7-4.4-7-9.2A3.8 3.8 0 0 1 16 12a3.8 3.8 0 0 1 7 2.8C23 19.6 16 24 16 24z' fill='%230A0A0C'/%3E%3C/svg%3E">
+  <script>
+    (function(){
+      var d = document.documentElement;
+      d.dataset.theme = localStorage.getItem("umut_theme") || "dark";
+      d.dataset.festive = localStorage.getItem("umut_festive") || "on";
+    })();
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <canvas class="snow-canvas" aria-hidden="true"></canvas>
+  {% set ep = request.endpoint or '' %}
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="{{ url_for('main.index') }}" class="brand" aria-label="Umut ana sayfa">
+        <span class="brand-mark">
+          <i class="bi bi-snow2 festive-only"></i>
+          <i class="bi bi-heart-fill classic-only"></i>
+        </span> umut <span class="holiday-chip festive-only">2027</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Ana menü">
+        <a href="{{ url_for('campaigns.list_campaigns') }}" class="nav-link {{ 'active' if ep == 'campaigns.list_campaigns' }}">Kampanyalar</a>
+        <a href="{{ url_for('main.index') }}#nasil-calisir" class="nav-link">Nasıl Çalışır</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('main.my_donations') }}" class="nav-link {{ 'active' if ep == 'main.my_donations' }}">Bağışlarım</a>
+          <a href="{{ url_for('main.my_campaigns') }}" class="nav-link {{ 'active' if ep == 'main.my_campaigns' }}">Panelim</a>
+          {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-link {{ 'active' if ep.startswith('admin.') }}">Yönetim</a>
+          {% endif %}
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        <!-- Tema seçici (Karanlık/Aydınlık + Yılbaşı/Klasik) -->
+        <div class="dropdown theme-dropdown">
+          <button type="button" class="btn btn-sm btn-ghost dropdown-trigger" aria-expanded="false" aria-haspopup="true" title="Tema ayarları" style="padding:0 12px; height:36px">
+            <i class="bi bi-palette2 accent"></i>
+            <span class="small">Tema</span>
+          </button>
+          <div class="dropdown-menu theme-menu" role="menu">
+            <div class="theme-row">
+              <div>
+                <div class="small" style="font-weight:500">Görünüm</div>
+                <div class="xs muted" data-theme-label>Karanlık mod</div>
+              </div>
+              <button type="button" class="btn btn-xs" data-toggle-theme aria-label="Temayı değiştir">
+                <i class="bi bi-moon-stars" data-theme-icon></i>
+              </button>
+            </div>
+            <div class="theme-row">
+              <div>
+                <div class="small" style="font-weight:500">Yılbaşı teması</div>
+                <div class="xs muted" data-festive-label>Açık (2027)</div>
+              </div>
+              <label class="switch" style="gap:0">
+                <input type="checkbox" data-toggle-festive checked>
+                <span class="track"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('campaigns.create') }}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Kampanya Başlat</a>
+          <div class="dropdown">
+            <button class="dropdown-trigger" aria-expanded="false" aria-haspopup="true">
+              <span class="avatar">{% if current_user.avatar_url %}<img src="{{ current_user.avatar_url }}" alt="{{ current_user.name }}">{% else %}{{ current_user.name[:1] }}{% endif %}</span>
+              <span class="small">{{ current_user.name.split(' ')[0] }}</span>
+              <i class="bi bi-chevron-down xs dim"></i>
+            </button>
+            <div class="dropdown-menu" role="menu">
+              <div class="dropdown-head">
+                <div style="font-weight:500">{{ current_user.name }}</div>
+                <div class="xs muted">{{ current_user.email }}</div>
+                {% if current_user.is_admin %}<span class="badge badge-primary mt-2">{{ current_user.role_label }}</span>{% endif %}
+              </div>
+              <a class="dropdown-item" href="{{ url_for('main.profile') }}"><i class="bi bi-person-gear"></i> Profilim &amp; Banka</a>
+              <a class="dropdown-item" href="{{ url_for('main.my_donations') }}"><i class="bi bi-receipt"></i> Bağış geçmişim</a>
+              <a class="dropdown-item" href="{{ url_for('main.my_campaigns') }}"><i class="bi bi-grid-1x2"></i> Kampanyalarım</a>
+              {% if current_user.is_admin %}
+                <a class="dropdown-item" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-shield-check"></i> Yönetim paneli</a>
+              {% endif %}
+              <form method="post" action="{{ url_for('auth.logout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> Çıkış yap</button>
+              </form>
+            </div>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-ghost">Giriş yap</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-sm btn-primary">Hemen katıl</a>
+        {% endif %}
+      </div>
+
+      <button class="nav-toggle" aria-label="Menüyü aç" aria-expanded="false"><i class="bi bi-list"></i></button>
+    </div>
+  </header>
+
+  <div class="festive-lights" aria-hidden="true">
+    {% for _ in range(22) %}<span></span>{% endfor %}
+  </div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="toasts" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          {% set icon = {'success': 'bi-check-circle-fill', 'danger': 'bi-x-octagon-fill', 'warning': 'bi-exclamation-triangle-fill'}.get(category, 'bi-info-circle-fill') %}
+          <div class="toast toast-{{ category if category in ('success','danger','warning') else 'info' }}">
+            <i class="bi {{ icon }}"></i>
+            <div>{{ message }}</div>
+            <button class="close" aria-label="Kapat"><i class="bi bi-x-lg"></i></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  {% block footer %}
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a href="{{ url_for('main.index') }}" class="brand"><span class="brand-mark"><i class="bi bi-heart-fill"></i></span> umut</a>
+          <p class="muted small mt-3" style="max-width:36ch">Her kampanya yayına çıkmadan önce ekibimiz tarafından incelenir. Her kuruşun nereye gittiğini, kampanya sahiplerinin paylaştığı güncellemelerle adım adım takip edebilirsin.</p>
+        </div>
+        <div>
+          <h4>Keşfet</h4>
+          <ul>
+            <li><a href="{{ url_for('campaigns.list_campaigns') }}">Yayındaki kampanyalar</a></li>
+            <li><a href="{{ url_for('campaigns.list_campaigns', durum='completed') }}">Hedefine ulaşanlar</a></li>
+            <li><a href="{{ url_for('main.index') }}#nasil-calisir">Nasıl çalışır?</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Kategoriler</h4>
+          <ul>
+            {% for c in nav_categories[:6] %}
+              <li><a href="{{ url_for('campaigns.list_campaigns', kategori=c.id, durum='all') }}">{{ c.name }}</a></li>
+            {% endfor %}
+            <li><a href="{{ url_for('campaigns.list_campaigns') }}" class="accent">Tüm kategoriler →</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span><span class="festive-only">❄️ Mutlu Yıllar · </span>© {{ today.year }} Umut Bağış Platformu · Web Programlama ve Veritabanı Sistemleri Dönem Projesi</span>
+        <span>Flask · SQLAlchemy · SQLite</span>
+      </div>
+      <div class="footer-word" aria-hidden="true">umut</div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

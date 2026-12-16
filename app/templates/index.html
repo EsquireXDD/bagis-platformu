@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campaign_card, cover, user_avatar %}
+
+{% block content %}
+<!-- ============================ HERO ============================ -->
+<section class="hero">
+  <canvas class="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-orb" aria-hidden="true"></div>
+  <div class="hero-ring" aria-hidden="true"><div class="hero-ring-spin"><span class="ring-dot"></span></div></div>
+
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-content">
+        <a href="{{ url_for('campaigns.list_campaigns', durum='approved') }}" class="live-pill" style="cursor:pointer">
+          <span class="pulse-dot"></span>
+          <span class="festive-only">❄️ Yeni Yıl İyilik Seferberliği · </span>
+          <b class="link">{{ stats.live_count }} kampanya</b> şu an bağış kabul ediyor
+        </a>
+
+        <h1 class="hero-title festive-only">
+          <span class="line"><span>Yeni yıla</span></span>
+          <span class="line"><span>bir <em>iyilikle</em></span></span>
+          <span class="line"><span><span class="accent-word">başla.</span></span></span>
+        </h1>
+        <h1 class="hero-title classic-only">
+          <span class="line"><span>Küçük bir</span></span>
+          <span class="line"><span><em>iyilik,</em> büyük</span></span>
+          <span class="line"><span>bir <span class="accent-word">umut.</span></span></span>
+        </h1>
+
+        <p class="lead hero-sub festive-only">
+          Yeni yılın en anlamlı hediyesi birinin hayatına dokunmak. Köy okulundaki bir bilgisayardan soğuk kış gecesinde
+          sıcak bir yuvaya kadar — her kampanya incelenir, her bağış şeffafça takip edilir.
+        </p>
+        <p class="lead hero-sub classic-only">
+          Köy okulundaki bir bilgisayardan zor gününde destek bekleyen bir komşuya kadar — her kampanya yayına çıkmadan önce
+          incelenir, her bağışın izi şeffafça takip edilir.
+        </p>
+
+        <div class="hero-cta">
+          <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn btn-lg btn-primary magnetic">
+            <span class="btn-label">Kampanyaları keşfet <i class="bi bi-arrow-right arrow"></i></span>
+          </a>
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('campaigns.create') }}" class="btn btn-lg magnetic"><span class="btn-label">Kampanya başlat</span></a>
+          {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-lg magnetic"><span class="btn-label">Kendi kampanyanı başlat</span></a>
+          {% endif %}
+        </div>
+
+        <div class="hero-meta">
+          <div class="hero-meta-item">
+            <strong class="tabular" data-count="{{ stats.total_raised|round(0, 'floor')|int }}" data-prefix="₺" data-animate>₺0</strong>
+            <span>şeffafça toplandı</span>
+          </div>
+          <div class="hero-meta-divider"></div>
+          <div class="hero-meta-item">
+            <strong class="tabular" data-count="{{ stats.donor_count }}" data-animate>0</strong>
+            <span>gönüllü bağışçı</span>
+          </div>
+          <div class="hero-meta-divider"></div>
+          <div class="hero-meta-item">
+            <strong class="tabular" data-count="{{ stats.completed_count }}" data-animate>0</strong>
+            <span>hedefine ulaşan kampanya</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-photo-frame spotlight festive-only">
+          <img src="{{ url_for('static', filename='img/hero-newyear.jpg') }}" alt="Yeni yılda paylaşılan iyilik ve dayanışma" loading="eager">
+          <div class="hero-photo-badge glass">
+            <span class="tile-icon accent" style="width:38px;height:38px;font-size:1.05rem"><i class="bi bi-gift-fill"></i></span>
+            <div>
+              <div style="font-weight:600; font-size:.9rem">Hediyen birine umut olsun</div>
+              <div class="xs muted">%100 onaylı ve şeffaf kampanyalar</div>
+            </div>
+          </div>
+        </div>
+        <div class="hero-photo-frame spotlight classic-only">
+          <img src="{{ url_for('static', filename='img/hero-classic.jpg') }}" alt="Birlikte büyüyen umut ve dayanışma" loading="eager">
+          <div class="hero-photo-badge glass">
+            <span class="tile-icon accent" style="width:38px;height:38px;font-size:1.05rem"><i class="bi bi-heart-fill"></i></span>
+            <div>
+              <div style="font-weight:600; font-size:.9rem">Birlikte büyüyen umut</div>
+              <div class="xs muted">%100 onaylı ve şeffaf kampanyalar</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll-hint" aria-hidden="true"><span>Kaydır</span><span class="bar"></span></div>
+</section>
+
+<!-- ============================ MARQUEE ============================ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    {% for _ in range(2) %}
+      <span class="marquee-item festive-only"><i class="bi bi-snow2"></i>Yeni Yıl Seferberliği</span>
+      <span class="marquee-item festive-only"><i class="bi bi-gift"></i>Hediyen Umut Olsun</span>
+      <span class="marquee-item classic-only"><i class="bi bi-shield-check"></i>Onaylı Kampanyalar</span>
+      <span class="marquee-item classic-only"><i class="bi bi-eye"></i>Şeffaf Takip</span>
+      {% for c in nav_categories[:8] %}
+        <span class="marquee-item"><i class="bi {{ c.icon }}"></i>{{ c.name }}</span>
+      {% endfor %}
+      <span class="marquee-item festive-only"><i class="bi bi-stars"></i>2027'ye Birlikte</span>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ============================ BENTO: ETKİ ============================ -->
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div class="reveal">
+        <span class="eyebrow">Etki, rakamlarla</span>
+        <h2>Güven, görünür olduğunda büyür.</h2>
+      </div>
+      <p class="lead reveal" style="--d:.1s; max-width:40ch">Her bağış kampanya sayfasında anında görünür; kampanya sahipleri ilerlemeyi güncellemelerle belgeler.</p>
+    </div>
+
+    <div class="bento">
+      <!-- Büyük kutu: toplam -->
+      <div class="card spotlight bento-tile b-span-7 b-row-2 reveal-scale" data-animate>
+        <div class="tile-glow" style="background:var(--accent); right:-80px; top:-80px"></div>
+        <div class="flex justify-between items-center">
+          <span class="tile-icon accent"><i class="bi bi-graph-up-arrow"></i></span>
+          <span class="badge badge-success">Canlı</span>
+        </div>
+        <div>
+          <div class="tile-num tabular" data-count="{{ stats.total_raised|round(0, 'floor')|int }}" data-prefix="₺">₺0</div>
+          <p class="tile-label">{{ stats.donation_count }} tamamlanmış bağışla, doğrudan sahadaki ihtiyaçlara ulaştırıldı.</p>
+        </div>
+        <div>
+          <div class="flex justify-between xs muted mb-2"><span>Kategorilere göre yayındaki ve tamamlanan kampanyalar</span></div>
+          <div class="chips">
+            {% for cat, count in category_stats %}
+              <a href="{{ url_for('campaigns.list_campaigns', kategori=cat.id, durum='all') }}" class="chip"><span><i class="bi {{ cat.icon }}"></i>{{ cat.name }} <b class="tabular" style="color:var(--text)">{{ count }}</b></span></a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Canlı bağış akışı -->
+      <div class="card spotlight bento-tile b-span-5 b-row-2 reveal-scale" style="--d:.08s">
+        <div class="flex justify-between items-center">
+          <div>
+            <h3>Son destekler</h3>
+            <p class="small muted mt-1">Topluluğun nabzı, gerçek zamanlı.</p>
+          </div>
+          <span class="pulse-dot"></span>
+        </div>
+        <div class="feed">
+          {% for d in recent_donations %}
+            <div class="feed-item">
+              {{ user_avatar(d.user, cls=d.avatar_tier, anonymous=d.is_anonymous) }}
+              <div class="grow">
+                <div class="t"><b style="font-weight:500">{{ d.donor_display_name }}</b> <span class="muted">→ {{ d.campaign.title }}</span></div>
+                <div class="xs dim">{{ d.created_at|tarih }}</div>
+              </div>
+              <span class="feed-amount tabular">{{ d.amount|tl }}</span>
+            </div>
+          {% else %}
+            <p class="muted small">İlk bağışı yapan sen ol.</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card spotlight bento-tile b-span-4 reveal-scale" data-animate>
+        <span class="tile-icon"><i class="bi bi-people"></i></span>
+        <div>
+          <div class="tile-num tabular" data-count="{{ stats.user_count }}">0</div>
+          <p class="tile-label">Bağışçı, kampanya sahibi ve gönüllüden oluşan topluluk</p>
+        </div>
+      </div>
+      <div class="card spotlight bento-tile b-span-4 reveal-scale" style="--d:.08s" data-animate>
+        <span class="tile-icon"><i class="bi bi-shield-check"></i></span>
+        <div>
+          <h3>Çift katmanlı güven</h3>
+          <p class="tile-label">Her kampanya sahibi telefon ve banka doğrulaması yapar; kampanyalar ekibimizin incelemesinden sonra açılır.</p>
+        </div>
+      </div>
+      <div class="card spotlight bento-tile b-span-4 reveal-scale" style="--d:.16s" data-animate>
+        <span class="tile-icon"><i class="bi bi-arrow-counterclockwise"></i></span>
+        <div>
+          <h3>İade güvencesi</h3>
+          <p class="tile-label">Bir kampanya iptal edilirse bağışın otomatik olarak iade sürecine alınır.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ÖNE ÇIKANLAR ============================ -->
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div class="reveal">
+        <span class="eyebrow">Şu an destek bekliyor</span>
+        <h2>Hedefine en yakın kampanyalar.</h2>
+      </div>
+      <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn magnetic reveal" style="--d:.1s"><span class="btn-label">Tümünü gör <i class="bi bi-arrow-right arrow"></i></span></a>
+    </div>
+
+    {% if featured %}
+      <div class="campaign-grid">
+        {% for c in featured %}{{ campaign_card(c, loop.index0 * 0.08) }}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty"><i class="bi bi-hourglass-split"></i>Şu anda yayında kampanya yok. Yakında yenileri eklenecek.</div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- ============================ NASIL ÇALIŞIR ============================ -->
+<section class="section" id="nasil-calisir" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div class="reveal">
+        <span class="eyebrow">Nasıl çalışır</span>
+        <h2>Fikirden etkiye, dört net adım.</h2>
+      </div>
+      <p class="lead reveal" style="--d:.1s; max-width:42ch">Her kampanya katı iş kurallarına bağlı bir yaşam döngüsünden geçer. Böylece bağışın yalnızca doğrulanmış amaçlara ulaşır.</p>
+    </div>
+    <div class="steps">
+      {% set steps = [
+        ('01', 'bi-pencil-square', 'Taslak', 'Kampanya sahibi hikâyesini, hedef tutarını ve kategorilerini belirleyip taslağını hazırlar.', 25),
+        ('02', 'bi-send', 'İnceleme', 'Yayınlanan kampanya ekibimizin onay sırasına düşer; bilgiler ve amaç tek tek kontrol edilir.', 50),
+        ('03', 'bi-heart', 'Bağış', 'Yalnızca onaylanan kampanyalar bağış kabul eder. Anonim kalmak ya da not bırakmak senin elinde.', 75),
+        ('04', 'bi-trophy', 'Tamamlandı', 'Toplanan tutar hedefe ulaştığında kampanya otomatik olarak tamamlanır ve sahadan güncellemeler gelir.', 100),
+      ] %}
+      {% for num, icon, title, text, w in steps %}
+        <div class="card spotlight step reveal" style="--d: {{ loop.index0 * 0.08 }}s">
+          <div class="flex items-center gap-2">
+            <span class="step-num">{{ num }}</span>
+            <h3 class="grow" style="margin:0">{{ title }}</h3>
+            <span class="tile-icon {{ 'accent' if loop.last }}" style="flex-shrink:0"><i class="bi {{ icon }}"></i></span>
+          </div>
+          <div class="step-line" style="--w: {{ w }}%"><span></span></div>
+          <p class="muted small">{{ text }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ============================ BAŞARI HİKAYELERİ ============================ -->
+{% if completed %}
+<section class="section" style="padding-top:0">
+  <div class="container">
+    <div class="section-head">
+      <div class="reveal">
+        <span class="eyebrow">Başarı hikâyeleri</span>
+        <h2>Birlikte tamamladıklarımız.</h2>
+      </div>
+    </div>
+    <div class="bento">
+      {% for c in completed %}
+        <a href="{{ url_for('campaigns.detail', campaign_id=c.id) }}" class="card spotlight campaign-card {{ 'b-span-7' if loop.first else 'b-span-5' }} reveal-scale" style="--d: {{ loop.index0 * 0.08 }}s">
+          {{ cover(c) }}
+          <div class="campaign-card-body">
+            <h3>{{ c.title }}</h3>
+            <div class="flex items-center gap-2 small muted wrap">
+              <span class="badge badge-success">Hedefe ulaştı</span>
+              <span><b style="color:var(--text)" class="tabular">{{ c.current_amount|tl }}</b> / {{ c.goal_amount|tl }}</span>
+              <span>· {{ c.donor_count }} destekçi</span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- ============================ CTA ============================ -->
+<section class="section-sm">
+  <div class="container">
+    <div class="card cta-band reveal-scale">
+      <div class="tile-glow"></div>
+      <span class="eyebrow festive-only">Yeni yıla unutulmaz bir iz bırak</span>
+      <span class="eyebrow classic-only">Bir sonraki hikâye seninki olabilir</span>
+      <h2 class="festive-only">Bu kış birinin mucizesi olmaya var mısın?</h2>
+      <h2 class="classic-only">Değiştirmek istediğin bir şey mi var?</h2>
+      <p class="lead">Kampanyanı dakikalar içinde oluştur, ekibimizin onayıyla yayına çık ve destekçilerinle her adımı paylaş.</p>
+      <div class="flex gap-2 wrap" style="justify-content:center">
+        <a href="{{ url_for('campaigns.create') if current_user.is_authenticated else url_for('auth.register') }}" class="btn btn-lg btn-primary magnetic">
+          <span class="btn-label">Kampanyanı başlat <i class="bi bi-arrow-up-right arrow"></i></span>
+        </a>
+        <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn btn-lg btn-ghost">Önce keşfet</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

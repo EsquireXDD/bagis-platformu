@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Telefon Doğrulama — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head" style="padding-bottom:28px">
+  <div class="container container-narrow">
+    <span class="eyebrow reveal">Güvenlik adımı</span>
+    <h1 class="reveal" style="--d:.05s">Telefonunu <span class="text-gradient">doğrula.</span></h1>
+    <p class="lead reveal" style="--d:.1s">Bağışçıların güveni için kampanya sahiplerinin kampanya başlatmadan önce telefon numaralarını doğrulaması zorunludur.</p>
+  </div>
+</section>
+
+<section class="container container-narrow" style="padding-bottom:96px">
+  <div class="card card-pad-lg reveal">
+    {% if not pending_phone %}
+      <form method="post" class="form-grid">
+        {{ csrf() }}
+        <input type="hidden" name="step" value="send">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+        <div class="field">
+          <label class="label" for="phone">Cep telefonu numaran</label>
+          <label class="input-icon">
+            <i class="bi bi-phone"></i>
+            <input class="input" id="phone" name="phone" type="tel" required placeholder="05XX XXX XX XX" autocomplete="tel" autofocus>
+          </label>
+          <span class="hint">Türkiye cep telefonu numarası girin (05XX ile başlayan 11 hane).</span>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block magnetic" data-strength="0.15" type="submit">
+          <span class="btn-label"><i class="bi bi-chat-dots"></i> Doğrulama kodu gönder</span>
+        </button>
+      </form>
+    {% else %}
+      <form method="post" class="form-grid">
+        {{ csrf() }}
+        <input type="hidden" name="step" value="verify">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+        <div class="flex justify-between items-center wrap gap-2">
+          <div>
+            <div class="xs muted">Kod gönderilen numara</div>
+            <div style="font-weight:600; font-size:1.1rem" class="tabular mt-1">{{ pending_phone }}</div>
+          </div>
+          {% if twilio_mode %}
+            <span class="badge badge-success">Gerçek SMS · Twilio</span>
+          {% else %}
+            <span class="badge badge-info">SMS Simülasyonu</span>
+          {% endif %}
+        </div>
+
+        {% if demo_code %}
+          <div class="demo-box" style="margin-top:0">
+            <i class="bi bi-shield-lock accent"></i> Yerel test kodu: <b class="mono" style="color:var(--text); font-size:1rem">{{ demo_code }}</b>
+          </div>
+        {% endif %}
+
+        <div class="field">
+          <label class="label" for="code">6 haneli doğrulama kodu</label>
+          <input class="input tabular" id="code" name="code" type="text" inputmode="numeric" maxlength="6" minlength="6" required placeholder="000000" autocomplete="one-time-code" autofocus style="font-size:1.4rem; letter-spacing:0.3em; text-align:center">
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block magnetic" data-strength="0.15" type="submit">
+          <span class="btn-label"><i class="bi bi-check-lg"></i> Numarayı doğrula</span>
+        </button>
+      </form>
+
+      <form method="post" class="mt-3 text-center">
+        {{ csrf() }}
+        <input type="hidden" name="step" value="reset">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        <button type="submit" class="btn btn-sm btn-ghost">Farklı numara gir</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

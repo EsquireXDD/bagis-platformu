@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% from "_macros.html" import cover, progress, csrf, post_button, user_avatar %}
+{% block title %}{{ campaign.title }} — Umut{% endblock %}
+
+{% block content %}
+{% set is_owner = current_user.is_authenticated and current_user.id == campaign.creator_id %}
+<section class="container" style="padding-top:40px; padding-bottom:80px">
+  <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn btn-sm btn-ghost mb-3"><i class="bi bi-arrow-left"></i> Kampanyalar</a>
+
+  {% if campaign.status not in ('approved', 'completed') %}
+    <div class="card card-pad glass mb-4 flex items-center gap-3 wrap" style="border-color: rgba(250,204,21,.25)">
+      <span class="tile-icon"><i class="bi bi-eye-slash"></i></span>
+      <div class="grow">
+        <h4>Bu kampanya herkese açık değil — durum: {{ campaign.status_label }}</h4>
+        <p class="small muted mt-1">
+          {% if campaign.status == 'draft' %}Taslağını tamamladığında “Onaya gönder” ile yönetici incelemesine gönderebilirsin.
+          {% elif campaign.status == 'active' %}Kampanya yönetici onayı bekliyor. Onaylandığında bağış kabul etmeye başlayacak.
+          {% else %}Bu kampanya iptal edildi; alınan bağışlar iade sürecine alındı.{% endif %}
+        </p>
+      </div>
+      {% if is_owner and campaign.status == 'draft' %}
+        {{ post_button(url_for('campaigns.publish', campaign_id=campaign.id), 'Onaya gönder', 'btn btn-primary btn-sm', 'bi-send') }}
+      {% endif %}
+      {% if current_user.is_authenticated and current_user.is_admin and campaign.status == 'active' %}
+        <div class="actions">
+          {{ post_button(url_for('admin.approve', campaign_id=campaign.id), 'Onayla', 'btn btn-success btn-sm', 'bi-check-lg') }}
+          {{ post_button(url_for('admin.reject', campaign_id=campaign.id), 'Reddet', 'btn btn-danger btn-sm', 'bi-x-lg', 'Kampanya reddedilsin mi?') }}
+        </div>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% set show_donation_box = campaign.status in ('approved', 'completed') %}
+  <div class="detail-layout" {% if not show_donation_box %}style="grid-template-columns: 1fr; max-width: 860px;"{% endif %}>
+    <!-- ================= Sol: içerik ================= -->
+    <div>
+      <div class="reveal-scale">{{ cover(campaign, large=True) }}</div>
+
+      <div class="mt-4 reveal">
+        <div class="flex items-center gap-2 wrap mb-3">
+          <span class="badge badge-{{ campaign.status_color }}">{{ campaign.status_label }}</span>
+          {% for cat in campaign.categories %}
+            <a href="{{ url_for('campaigns.list_campaigns', kategori=cat.id, durum='all') }}" class="tag"><i class="bi {{ cat.icon }}"></i>{{ cat.name }}</a>
+          {% endfor %}
+        </div>
+        <h1>{{ campaign.title }}</h1>
+        <div class="flex items-center gap-3 mt-3 wrap">
+          {{ user_avatar(campaign.creator, cls='avatar-lg') }}
+          <div>
+            <div style="font-weight:500">{{ campaign.creator.name }}</div>
+            <div class="xs muted">Kampanya sahibi · {{ campaign.created_at|tarih }} tarihinde oluşturuldu</div>
+          </div>
+          {% if is_owner and not current_user.is_admin %}
+            <div class="actions" style="margin-left:auto">
+              {% if campaign.is_editable %}
+                <a href="{{ url_for('campaigns.edit', campaign_id=campaign.id) }}" class="btn btn-sm"><i class="bi bi-pencil"></i> Düzenle</a>
+              {% endif %}
+              {% if campaign.status in ('draft', 'active', 'approved') %}
+                {{ post_button(url_for('campaigns.cancel', campaign_id=campaign.id), 'İptal et', 'btn btn-sm btn-danger', 'bi-slash-circle', 'Kampanya iptal edilecek ve bağışlar iade edilecek. Emin misin?') }}
+              {% endif %}
+              {% if not campaign.donations %}
+                {{ post_button(url_for('campaigns.delete', campaign_id=campaign.id), '', 'btn btn-sm btn-icon btn-danger', 'bi-trash3', 'Kampanya kalıcı olarak silinecek. Emin misin?') }}
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="mt-5" data-tabs>
+        <div class="tabs">
+          <button class="tab active" data-tab="hikaye">Hikâye</button>
+          <button class="tab" data-tab="guncellemeler">Güncellemeler<span class="count">{{ campaign.updates|length }}</span></button>
+        </div>
+
+        <!-- Hikâye -->
+        <div class="tab-panel active mt-4" id="hikaye">
+          <p class="prose">{{ campaign.description }}</p>
+          <div class="bento mt-4">
+            <div class="card card-pad b-span-4" style="min-height:0">
+              <div class="xs muted">Başlangıç</div>
+              <div class="mt-1 tabular" style="font-weight:500">{{ campaign.start_date|tarih(true) }}</div>
+            </div>
+            <div class="card card-pad b-span-4" style="min-height:0">
+              <div class="xs muted">Bitiş</div>
+              <div class="mt-1 tabular" style="font-weight:500">{{ campaign.end_date|tarih(true) }}</div>
+            </div>
+            <div class="card card-pad b-span-4" style="min-height:0">
+              <div class="xs muted">Hedef</div>
+              <div class="mt-1 tabular" style="font-weight:500">{{ campaign.goal_amount|tl }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Güncellemeler -->
+        <div class="tab-panel mt-4" id="guncellemeler">
+          {% if is_owner and campaign.status != 'cancelled' %}
+            <form method="post" action="{{ url_for('campaigns.add_update', campaign_id=campaign.id) }}" class="card card-pad form-grid mb-4">
+              {{ csrf() }}
+              <h4>Destekçilerine haber ver</h4>
+              <input class="input" name="title" placeholder="Örn. İlk teslimat sahaya ulaştı" required minlength="3">
+              <textarea class="textarea" name="content" placeholder="Neler oldu, bağışlar nereye harcandı, sıradaki adım ne?" style="min-height:100px"></textarea>
+              <div><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-megaphone"></i> Güncelleme paylaş</button></div>
+            </form>
+          {% endif %}
+          {% if campaign.updates %}
+            <div class="timeline">
+              {% for u in campaign.updates %}
+                <div class="timeline-item">
+                  <div class="xs muted">{{ u.created_at|tarih }}</div>
+                  <h4 class="mt-1">{{ u.title }}</h4>
+                  {% if u.content %}<p class="muted mt-1">{{ u.content }}</p>{% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="empty"><i class="bi bi-journal-text"></i>Henüz güncelleme paylaşılmadı.</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Yorumlar: kaydırınca açılan bölüm -->
+      <section class="card card-pad mt-5 reveal" id="yorumlar">
+        <div class="flex justify-between items-center mb-3">
+          <div>
+            <h3>Yorumlar <span class="muted small tabular">({{ campaign.comments|length }})</span></h3>
+            <p class="xs muted mt-1">Destek mesajlarını ve sorularını paylaş.</p>
+          </div>
+          <i class="bi bi-chat-heart accent" style="font-size:1.3rem"></i>
+        </div>
+
+        {% if campaign.status in ('approved', 'completed') %}
+          {% if current_user.is_authenticated %}
+            <form method="post" action="{{ url_for('campaigns.add_comment', campaign_id=campaign.id) }}" class="flex gap-2 mb-3 items-center">
+              {{ csrf() }}
+              {{ user_avatar(current_user) }}
+              <input class="input grow" name="content" placeholder="Destek mesajını yaz…" required minlength="3" maxlength="1000">
+              <button class="btn btn-primary btn-icon" type="submit" aria-label="Gönder"><i class="bi bi-send"></i></button>
+            </form>
+          {% else %}
+            <p class="small muted mb-3"><a class="link" href="{{ url_for('auth.login', next=request.path) }}">Giriş yap</a> ve destek mesajını paylaş.</p>
+          {% endif %}
+        {% endif %}
+
+        {% set root_comments = campaign.comments|selectattr('parent_id', 'none')|list %}
+        {% for cm in root_comments %}
+          <div class="comment">
+            {{ user_avatar(cm.user) }}
+            <div class="comment-body">
+              <div class="comment-head">
+                <b style="font-weight:500">{{ cm.user.name }}</b>
+                {% if cm.user_id == campaign.creator_id %}<span class="badge badge-primary">Kampanya sahibi</span>{% endif %}
+                {% if cm.user.is_admin %}<span class="badge badge-info">Yönetici</span>{% endif %}
+                <span class="xs dim">{{ cm.created_at|tarih(true) }}</span>
+                <div class="flex items-center gap-1" style="margin-left:auto">
+                  {% if current_user.is_authenticated and campaign.status in ('approved', 'completed') %}
+                    <button type="button" class="btn btn-xs btn-ghost" onclick="const f=document.getElementById('reply-form-{{ cm.id }}'); f.style.display=f.style.display==='none'?'flex':'none'; if(f.style.display==='flex') f.querySelector('input[name=content]').focus();">
+                      <i class="bi bi-reply"></i> Yanıtla
+                    </button>
+                  {% endif %}
+                  {% if current_user.is_authenticated and (current_user.id == cm.user_id or current_user.is_admin) %}
+                    <form method="post" action="{{ url_for('campaigns.delete_comment', comment_id=cm.id) }}" data-confirm="Bu yorum (ve varsa yanıtları) silinsin mi?">
+                      {{ csrf() }}<button class="btn btn-xs btn-danger" type="submit" aria-label="Sil"><i class="bi bi-trash3"></i> Sil</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </div>
+              <p class="muted">{{ cm.content }}</p>
+
+              {% if current_user.is_authenticated and campaign.status in ('approved', 'completed') %}
+                <form id="reply-form-{{ cm.id }}" method="post" action="{{ url_for('campaigns.add_comment', campaign_id=campaign.id) }}" class="flex gap-2 mt-2 items-center" style="display:none">
+                  {{ csrf() }}
+                  <input type="hidden" name="parent_id" value="{{ cm.id }}">
+                  <input class="input grow" name="content" placeholder="{{ cm.user.name }} adlı kişiye yanıt yaz…" required minlength="3" maxlength="1000" style="padding:10px 14px; font-size:.88rem">
+                  <button class="btn btn-primary btn-xs" type="submit"><i class="bi bi-send"></i> Gönder</button>
+                </form>
+              {% endif %}
+
+              {% if cm.replies %}
+                <div class="comment-replies">
+                  {% for rep in cm.replies %}
+                    <div class="comment-reply">
+                      {{ user_avatar(rep.user, style='width:26px;height:26px;font-size:.72rem') }}
+                      <div class="comment-body">
+                        <div class="comment-head">
+                          <b class="small" style="font-weight:500">{{ rep.user.name }}</b>
+                          {% if rep.user_id == campaign.creator_id %}<span class="badge badge-primary">Kampanya sahibi</span>{% endif %}
+                          {% if rep.user.is_admin %}<span class="badge badge-info">Yönetici</span>{% endif %}
+                          <span class="xs dim">{{ rep.created_at|tarih(true) }}</span>
+                          {% if current_user.is_authenticated and (current_user.id == rep.user_id or current_user.is_admin) %}
+                            <form method="post" action="{{ url_for('campaigns.delete_comment', comment_id=rep.id) }}" style="margin-left:auto" data-confirm="Bu yanıt silinsin mi?">
+                              {{ csrf() }}<button class="btn btn-xs btn-danger" type="submit" aria-label="Sil"><i class="bi bi-trash3"></i> Sil</button>
+                            </form>
+                          {% endif %}
+                        </div>
+                        <p class="muted small">{{ rep.content }}</p>
+                      </div>
+                    </div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% else %}
+          <div class="empty" style="padding:36px 20px"><i class="bi bi-chat-heart"></i>İlk destek mesajını sen yaz.</div>
+        {% endfor %}
+      </section>
+    </div>
+
+    {% if show_donation_box %}
+    <!-- ================= Sağ: bağış kutusu ================= -->
+    <aside class="sticky-aside" id="bagis">
+      <div class="card spotlight card-pad reveal" data-animate style="padding:32px">
+        <div class="tile-glow" style="background:var(--accent); right:-140px; top:-140px; opacity:.25"></div>
+        <div class="flex items-center gap-3">
+          {% set circumference = 351.86 %}
+          <div class="ring-chart">
+            <svg width="132" height="132" viewBox="0 0 132 132">
+              <circle class="ring-bg" cx="66" cy="66" r="56" fill="none" stroke-width="8"/>
+              <circle class="ring-fg" cx="66" cy="66" r="56" fill="none" stroke-width="8"
+                stroke-dasharray="{{ circumference }}" stroke-dashoffset="{{ circumference }}"
+                data-offset="{{ circumference * (1 - campaign.progress / 100) }}"
+                {% if campaign.status == 'completed' %}style="stroke: var(--ok)"{% endif %}/>
+            </svg>
+            <div class="ring-label"><div><strong class="tabular">%{{ campaign.progress|int }}</strong><span class="xs muted">tamamlandı</span></div></div>
+          </div>
+          <div>
+            <div class="tile-num tabular" style="font-size:2rem" data-count="{{ campaign.current_amount }}" data-prefix="₺">₺0</div>
+            <div class="small muted mt-1">{{ campaign.goal_amount|tl }} hedefin</div>
+          </div>
+        </div>
+
+        <div class="mt-4">{{ progress(campaign, large=True) }}</div>
+
+        {% if campaign.status == 'approved' and campaign.end_date %}
+          <div class="countdown-box mt-4" data-countdown-grid="{{ campaign.end_iso }}">
+            <div class="xs muted mb-2 flex items-center gap-1"><i class="bi bi-stopwatch accent"></i> Kalan süre</div>
+            <div class="countdown-grid tabular">
+              <div class="countdown-cell"><strong class="cd-d">00</strong><span>gün</span></div>
+              <div class="countdown-cell"><strong class="cd-h">00</strong><span>saat</span></div>
+              <div class="countdown-cell"><strong class="cd-m">00</strong><span>dakika</span></div>
+              <div class="countdown-cell"><strong class="cd-s accent">00</strong><span>saniye</span></div>
+            </div>
+          </div>
+        {% endif %}
+
+        <div class="stat-row mt-4">
+          <div><strong class="tabular">{{ campaign.donor_count }}</strong><span>destekçi</span></div>
+          <div><strong class="tabular">{{ campaign.completed_donations|length }}</strong><span>bağış</span></div>
+          <div>
+            {% if campaign.status == 'approved' and campaign.days_left is not none %}
+              <strong class="tabular">{{ campaign.days_left }}</strong><span>gün kaldı</span>
+            {% else %}
+              <strong>—</strong><span>{{ campaign.status_label|lower }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        {% if campaign.can_receive_donations %}
+          {% if not current_user.is_authenticated %}
+            <h3>Bu hikâyeye ortak ol</h3>
+            <p class="small muted mt-2 mb-3">Bağış yapmak için ücretsiz bir hesap oluşturman yeterli.</p>
+            <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-primary btn-lg btn-block magnetic" data-strength="0.2"><span class="btn-label">Giriş yap ve bağışla</span></a>
+            <a href="{{ url_for('auth.register') }}" class="btn btn-ghost btn-block mt-2">Hesabın yok mu? Kayıt ol</a>
+          {% elif is_owner %}
+            <p class="small muted"><i class="bi bi-info-circle"></i> Bu senin kampanyan. Bağış alırken destekçilerini güncellemelerle bilgilendirmeyi unutma.</p>
+          {% else %}
+            <form method="post" action="{{ url_for('campaigns.donate', campaign_id=campaign.id) }}" class="form-grid">
+              {{ csrf() }}
+              <h3>Bağış yap</h3>
+              <div class="amount-chips">
+                {% for a in [100, 250, 500, 1000] %}
+                  <button type="button" class="amount-chip" data-amount="{{ a }}">₺{{ a }}</button>
+                {% endfor %}
+              </div>
+              <label class="input-prefix">
+                <span>₺</span>
+                <input class="input tabular" type="text" inputmode="numeric" data-money id="amount" name="amount" value="250" required aria-label="Bağış tutarı" autocomplete="off">
+              </label>
+              <textarea class="textarea" name="message" maxlength="500" placeholder="Kampanya sahibine bir not bırak (isteğe bağlı)" style="min-height:84px"></textarea>
+              <label class="switch">
+                <input type="checkbox" name="is_anonymous" value="1">
+                <span class="track"></span>
+                Adım gizli kalsın (anonim bağış)
+              </label>
+              <button class="btn btn-primary btn-lg btn-block magnetic" data-strength="0.2" type="submit">
+                <span class="btn-label"><i class="bi bi-heart-fill"></i> Bağışı tamamla</span>
+              </button>
+              <p class="xs dim text-center"><i class="bi bi-lock"></i> Ödeme simülasyondur · Kampanya iptal edilirse bağışın iade edilir.</p>
+            </form>
+          {% endif %}
+        {% elif campaign.status == 'completed' %}
+          <div class="text-center">
+            {% if campaign.current_amount >= campaign.goal_amount %}
+              <span class="tile-icon accent" style="margin:0 auto"><i class="bi bi-trophy"></i></span>
+              <h3 class="mt-3">Hedefe ulaşıldı</h3>
+              <p class="small muted mt-2">{{ campaign.donor_count }} destekçinin katkısıyla bu kampanya tamamlandı. Teşekkürler!</p>
+            {% else %}
+              <span class="tile-icon" style="margin:0 auto"><i class="bi bi-clock-history"></i></span>
+              <h3 class="mt-3">Kampanya sonlandı</h3>
+              <p class="small muted mt-2">Kampanya süresi dolduğu için bağış alımı kapandı. {{ campaign.donor_count }} destekçi katkıda bulundu.</p>
+            {% endif %}
+            <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn btn-block mt-3">Diğer kampanyalara göz at</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Canlı Destekçiler kutusu -->
+      <div class="card spotlight card-pad mt-3 reveal" id="destekciler" data-live-donors="{{ url_for('api.campaign_donations', campaign_id=campaign.id) }}" style="padding:26px">
+        <div class="flex justify-between items-center mb-3">
+          <div class="flex items-center gap-2">
+            <h4>Destekçiler</h4>
+            <span class="badge badge-secondary tabular" data-donors-count>{{ campaign.completed_donations|length }}</span>
+          </div>
+          <span class="flex items-center gap-1 xs muted"><span class="pulse-dot"></span>Canlı</span>
+        </div>
+        <div class="feed" data-donors-list style="max-height:360px; overflow-y:auto; margin:-8px -18px; padding:8px 18px;">
+          {% for d in campaign.completed_donations %}
+            <div class="feed-item">
+              {{ user_avatar(d.user, cls=d.avatar_tier, anonymous=d.is_anonymous) }}
+              <div class="grow">
+                <div class="t" style="font-weight:500">{{ d.donor_display_name }}</div>
+                {% if d.message %}<div class="xs muted" style="white-space:normal">“{{ d.message }}”</div>{% endif %}
+                <div class="xs dim">{{ d.created_at|tarih(true) }}</div>
+              </div>
+              <span class="feed-amount tabular">{{ d.amount|tl }}</span>
+            </div>
+          {% else %}
+            <p class="small muted text-center" style="padding:18px 0">Bu kampanyanın ilk destekçisi sen olabilirsin.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

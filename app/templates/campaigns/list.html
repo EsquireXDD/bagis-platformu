@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import campaign_card %}
+{% block title %}Kampanyalar — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow reveal">Keşfet</span>
+    <h1 class="reveal" style="--d:.05s">Bugün kime <span class="text-gradient">umut</span> olacaksın?</h1>
+    <p class="lead reveal" style="--d:.1s">Tüm kampanyalar yönetici onayından geçmiştir. Kategoriye göre filtrele, hedefine en yakın olanları keşfet.</p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:80px">
+  {% set base_args = {'q': q, 'kategori': category_id or '', 'sirala': sort} %}
+  <div class="cat-pills reveal">
+    <a href="{{ url_for('campaigns.list_campaigns', durum='all', **base_args) }}" class="cat-pill {{ 'active' if status == 'all' }}">
+      <i class="bi bi-grid"></i>Tümü
+    </a>
+    <a href="{{ url_for('campaigns.list_campaigns', durum='approved', **base_args) }}" class="cat-pill {{ 'active' if status == 'approved' }}">
+      <i class="bi bi-broadcast" style="color:var(--ok)"></i>Devam Ediyor
+    </a>
+    <a href="{{ url_for('campaigns.list_campaigns', durum='completed', **base_args) }}" class="cat-pill {{ 'active' if status == 'completed' }}">
+      <i class="bi bi-trophy" style="color:var(--accent)"></i>Tamamlandı
+    </a>
+    <a href="{{ url_for('campaigns.list_campaigns', durum='expired', **base_args) }}" class="cat-pill {{ 'active' if status == 'expired' }}">
+      <i class="bi bi-clock-history"></i>Sonlandı
+    </a>
+  </div>
+
+  <form class="filter-bar glass reveal" method="get" style="--d:.05s">
+    <input type="hidden" name="durum" value="{{ status }}">
+    <label class="input-icon">
+      <span class="sr-only">Ara</span>
+      <i class="bi bi-search"></i>
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Kampanya, şehir ya da amaç ara…">
+    </label>
+    <select class="select" name="kategori" onchange="this.form.submit()" aria-label="Kategori">
+      <option value="">Tüm Kategoriler</option>
+      {% for c in nav_categories %}
+        <option value="{{ c.id }}" {{ 'selected' if category_id == c.id }}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+    <select class="select" name="sirala" onchange="this.form.submit()" aria-label="Sıralama">
+      <option value="yeni" {{ 'selected' if sort == 'yeni' }}>En yeni</option>
+      <option value="ilerleme" {{ 'selected' if sort == 'ilerleme' }}>Hedefe en yakın</option>
+      <option value="bitis" {{ 'selected' if sort == 'bitis' }}>Süresi azalan</option>
+      <option value="hedef" {{ 'selected' if sort == 'hedef' }}>En büyük hedef</option>
+    </select>
+    <button class="btn btn-primary" type="submit" style="height:48px;border-radius:14px">Ara</button>
+  </form>
+
+  <p class="small muted mb-3">{{ pagination.total }} kampanya bulundu{% if q %} · “{{ q }}”{% endif %}</p>
+
+  {% if campaigns %}
+    <div class="campaign-grid">
+      {% for c in campaigns %}{{ campaign_card(c, (loop.index0 % 3) * 0.07) }}{% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+      {% set args = dict(request.args) %}
+      <nav class="pagination" aria-label="Sayfalama">
+        {% set _ = args.update({'sayfa': pagination.prev_num or 1}) %}
+        <a class="page-btn {{ 'disabled' if not pagination.has_prev }}" href="{{ url_for('campaigns.list_campaigns', **args) }}" aria-label="Önceki"><i class="bi bi-chevron-left"></i></a>
+        {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=1) %}
+          {% if p %}
+            {% set _ = args.update({'sayfa': p}) %}
+            <a class="page-btn {{ 'active' if p == pagination.page }}" href="{{ url_for('campaigns.list_campaigns', **args) }}">{{ p }}</a>
+          {% else %}<span class="page-btn disabled">…</span>{% endif %}
+        {% endfor %}
+        {% set _ = args.update({'sayfa': pagination.next_num or pagination.pages}) %}
+        <a class="page-btn {{ 'disabled' if not pagination.has_next }}" href="{{ url_for('campaigns.list_campaigns', **args) }}" aria-label="Sonraki"><i class="bi bi-chevron-right"></i></a>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty reveal">
+      <i class="bi bi-search-heart"></i>
+      <h3 style="color:var(--text)">Aradığın kriterlerde kampanya yok</h3>
+      <p class="mt-2">Filtreleri temizleyip tüm kampanyalara göz atabilirsin.</p>
+      <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn mt-3">Filtreleri temizle</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

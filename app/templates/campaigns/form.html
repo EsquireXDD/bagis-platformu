@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}{{ 'Yeni kampanya' if is_new else 'Kampanyayı düzenle' }} — Umut{% endblock %}
+
+{% block content %}
+{% set selected = campaign.selected_ids or (campaign.categories|map(attribute='id')|list) %}
+<section class="page-head" style="padding-bottom:32px">
+  <div class="container container-narrow">
+    <span class="eyebrow reveal">{{ 'Yeni kampanya' if is_new else 'Düzenleme' }}</span>
+    <h1 class="reveal" style="--d:.05s">{{ 'Hikâyeni anlat, desteği topla.' if is_new else campaign.title }}</h1>
+    <p class="lead reveal" style="--d:.1s">Net bir başlık, somut bir hedef ve samimi bir hikâye — destekçilerin en çok bunlara güvenir. Kampanyan yönetici onayından sonra bağışa açılır.</p>
+  </div>
+</section>
+
+<section class="container container-narrow" style="padding-bottom:96px">
+  <form method="post" class="card card-pad-lg form-grid reveal" style="gap:28px">
+    {{ csrf() }}
+
+    <div class="field">
+      <label class="label" for="title">Kampanya başlığı</label>
+      <input class="input" id="title" name="title" value="{{ campaign.title or '' }}" required minlength="5" maxlength="120" placeholder="Örn. Köy okullarına bilgisayar laboratuvarı">
+    </div>
+
+    <div class="field">
+      <label class="label" for="description">Hikâye</label>
+      <textarea class="textarea" id="description" name="description" required minlength="20" style="min-height:200px" placeholder="Kimin için, neden ve nasıl? Bağışlar hangi kalemlere harcanacak?">{{ campaign.description or '' }}</textarea>
+      <span class="hint">En az 20 karakter. Somut rakamlar ve takvim güveni artırır.</span>
+    </div>
+
+    <div class="field">
+      <span class="label">Kategoriler <span class="dim">(birden fazla seçebilirsin)</span></span>
+      <div class="chips">
+        {% for c in categories %}
+          <label class="chip">
+            <input type="checkbox" name="categories" value="{{ c.id }}" {{ 'checked' if c.id in selected }}>
+            <span><i class="bi {{ c.icon }}"></i>{{ c.name }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="goal_amount">Hedef tutar</label>
+      <label class="input-prefix">
+        <span>₺</span>
+        <input class="input tabular" id="goal_amount" name="goal_amount" type="text" inputmode="numeric" data-money required value="{{ (campaign.goal_amount|int) if campaign.goal_amount else '' }}" placeholder="50.000" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label class="label" for="start_date">Başlangıç tarih ve saati</label>
+        <input class="input" id="start_date" name="start_date" type="datetime-local" min="2020-01-01T00:00" max="9999-12-31T23:59" value="{{ campaign.start_date.strftime('%Y-%m-%dT%H:%M') if campaign.start_date else now_local }}">
+      </div>
+      <div class="field">
+        <label class="label" for="end_date">Bitiş tarih ve saati</label>
+        <input class="input" id="end_date" name="end_date" type="datetime-local" min="{{ now_local }}" max="9999-12-31T23:59" value="{{ campaign.end_date.strftime('%Y-%m-%dT%H:%M') if campaign.end_date else '' }}">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="label" for="image_url">Kapak görseli adresi <span class="dim">(isteğe bağlı)</span></label>
+      <label class="input-icon"><i class="bi bi-image"></i>
+        <input class="input" id="image_url" name="image_url" type="url" value="{{ campaign.image_url or '' }}" placeholder="https://…">
+      </label>
+      <span class="hint">Görsel eklemezsen kategoriye özel soyut bir kapak otomatik oluşturulur.</span>
+    </div>
+
+    <hr class="divider" style="margin:4px 0">
+
+    <div class="flex gap-2 wrap justify-between items-center">
+      <a href="{{ url_for('campaigns.detail', campaign_id=campaign.id) if not is_new else url_for('main.my_campaigns') }}" class="btn btn-ghost">Vazgeç</a>
+      <div class="flex gap-2 wrap">
+        {% if is_new or campaign.status == 'draft' %}
+          <button type="submit" name="action" value="draft" class="btn">Taslak olarak kaydet</button>
+          <button type="submit" name="action" value="publish" class="btn btn-primary magnetic" data-strength="0.2"><span class="btn-label"><i class="bi bi-send"></i> Kaydet ve onaya gönder</span></button>
+        {% else %}
+          <button type="submit" name="action" value="save" class="btn btn-primary">Değişiklikleri kaydet</button>
+        {% endif %}
+      </div>
+    </div>
+  </form>
+</section>
+{% endblock %}

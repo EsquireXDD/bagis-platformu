@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_button %}
+{% block title %}Bağışlarım — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <span class="eyebrow reveal">Bağış geçmişim</span>
+    <h1 class="reveal" style="--d:.05s">İyiliğinin <span class="text-gradient">izi.</span></h1>
+    <p class="lead reveal" style="--d:.1s">Destek olduğun tüm kampanyaları, ödeme durumlarını ve bıraktığın notları buradan takip edebilirsin.</p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:96px">
+  <div class="bento mb-4">
+    <div class="card spotlight kpi b-span-4 reveal" data-animate>
+      <div class="kpi-top"><span>Toplam katkın</span><i class="bi bi-heart-fill accent"></i></div>
+      <div class="kpi-value tabular" data-count="{{ total|round(0, 'floor')|int }}" data-prefix="₺">₺0</div>
+      <span class="xs muted">Tamamlanan bağışların toplamı</span>
+    </div>
+    <div class="card spotlight kpi b-span-4 reveal" style="--d:.06s" data-animate>
+      <div class="kpi-top"><span>Desteklenen kampanya</span><i class="bi bi-megaphone"></i></div>
+      <div class="kpi-value tabular" data-count="{{ supported }}">0</div>
+      <span class="xs muted">Farklı amaca dokundun</span>
+    </div>
+    <div class="card spotlight kpi b-span-4 reveal" style="--d:.12s" data-animate>
+      <div class="kpi-top"><span>Toplam işlem</span><i class="bi bi-receipt"></i></div>
+      <div class="kpi-value tabular" data-count="{{ donations|length }}">0</div>
+      <span class="xs muted">Bekleyen ve iadeler dahil</span>
+    </div>
+  </div>
+
+  <div class="card card-pad glass mb-4 flex items-center gap-3 wrap" style="border-color: rgba(250,204,21,.25); padding:18px 22px">
+    <span class="tile-icon" style="width:40px;height:40px;font-size:1.1rem"><i class="bi bi-exclamation-triangle" style="color:var(--warn)"></i></span>
+    <div class="grow">
+      <div style="font-weight:500">Kampanya sonlandıktan sonra iade gerçekleştirilemez.</div>
+      <div class="xs muted mt-1">İade işlemi yalnızca kampanya devam ederken yapılabilir; süresi dolan veya hedefine ulaşan kampanyalarda bağışlar aktarım sürecine girer.</div>
+    </div>
+  </div>
+
+  {% if donations %}
+    <div class="card reveal">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Kampanya</th>
+              <th>Tutar</th>
+              <th>Durum</th>
+              <th>Görünürlük</th>
+              <th>Notun</th>
+              <th>Tarih</th>
+              <th>İşlem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in donations %}
+              <tr>
+                <td>
+                  <a class="t-title" href="{{ url_for('campaigns.detail', campaign_id=d.campaign_id) }}">{{ d.campaign.title }}</a>
+                </td>
+                <td class="tabular" style="font-weight:600">{{ d.amount|tl }}</td>
+                <td><span class="badge badge-{{ d.status_color }}">{{ d.status_label }}</span></td>
+                <td class="small muted">{{ 'Anonim' if d.is_anonymous else 'Açık' }}</td>
+                <td class="small muted" style="max-width:280px">{{ d.message or '—' }}</td>
+                <td class="small dim nowrap">{{ d.created_at|tarih(true) }}</td>
+                <td>
+                  {% if d.payment_status == 'completed' and d.campaign.status == 'approved' %}
+                    {{ post_button(url_for('main.refund_my_donation', donation_id=d.id), 'İade Al', 'btn btn-xs btn-danger', 'bi-arrow-counterclockwise', 'Bu bağışı iade almak istediğine emin misin? Adın destekçiler listesinden kaldırılacak.') }}
+                  {% else %}
+                    <span class="xs dim">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty reveal">
+      <i class="bi bi-heart"></i>
+      <h3 style="color:var(--text)">Henüz bir bağışın yok</h3>
+      <p class="mt-2">Onaylı kampanyaları inceleyip ilk desteğini verebilirsin.</p>
+      <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn btn-primary mt-3">Kampanyaları keşfet</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

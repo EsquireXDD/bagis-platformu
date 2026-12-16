@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} — {{ title }} | Umut{% endblock %}
+
+{% block content %}
+<section class="container text-center" style="padding:110px 24px 130px">
+  <div class="error-code text-gradient">{{ code }}</div>
+  <h1 class="mt-2">{{ title }}</h1>
+  <p class="lead mt-3" style="margin-inline:auto">{{ message }}</p>
+  <div class="flex gap-2 wrap mt-4" style="justify-content:center">
+    <a href="{{ url_for('main.index') }}" class="btn btn-primary btn-lg magnetic"><span class="btn-label">Ana sayfaya dön</span></a>
+    <a href="{{ url_for('campaigns.list_campaigns') }}" class="btn btn-lg">Kampanyaları keşfet</a>
+  </div>
+</section>
+{% endblock %}

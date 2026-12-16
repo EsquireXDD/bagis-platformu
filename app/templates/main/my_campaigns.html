@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress, post_button %}
+{% block title %}Kampanyalarım — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container flex justify-between items-center wrap gap-3">
+    <div>
+      <span class="eyebrow reveal">Kampanya sahibi paneli</span>
+      <h1 class="reveal" style="--d:.05s">Kampanyaların.</h1>
+      <p class="lead reveal" style="--d:.1s">Taslaklarını onaya gönder, yayındaki kampanyalarının ilerlemesini izle ve destekçilerinle güncelleme paylaş.</p>
+    </div>
+    <a href="{{ url_for('campaigns.create') }}" class="btn btn-primary btn-lg magnetic reveal" style="--d:.12s">
+      <span class="btn-label"><i class="bi bi-plus-lg"></i> Yeni kampanya</span>
+    </a>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:96px">
+  {% if not current_user.is_admin and not current_user.phone_verified %}
+    <div class="card card-pad glass mb-4 flex items-center gap-3 wrap" style="border-color: rgba(250,204,21,.25)">
+      <span class="tile-icon"><i class="bi bi-phone" style="color:var(--warn)"></i></span>
+      <div class="grow">
+        <h4>Telefon doğrulaması gerekiyor</h4>
+        <p class="small muted mt-1">Yeni kampanya başlatabilmek için telefon numaranı doğrulamalısın.</p>
+      </div>
+      <a href="{{ url_for('auth.verify_phone', next=url_for('campaigns.create')) }}" class="btn btn-primary btn-sm">Telefonu doğrula</a>
+    </div>
+  {% endif %}
+
+  {% if not current_user.is_admin and not current_user.has_bank_info %}
+    <div class="card card-pad glass mb-4 flex items-center gap-3 wrap" style="border-color: rgba(250,204,21,.25)">
+      <span class="tile-icon"><i class="bi bi-bank" style="color:var(--warn)"></i></span>
+      <div class="grow">
+        <h4>Banka / IBAN bilgisi eksik</h4>
+        <p class="small muted mt-1">Kampanya başlatabilmek ve toplanan bağışları alabilmek için profiline IBAN eklemelisin.</p>
+      </div>
+      <a href="{{ url_for('main.profile', next=url_for('campaigns.create')) }}" class="btn btn-primary btn-sm">Banka bilgisi ekle</a>
+    </div>
+  {% endif %}
+
+  <div class="bento mb-4">
+    <div class="card spotlight kpi b-span-4 reveal" data-animate>
+      <div class="kpi-top"><span>Toplam toplanan</span><i class="bi bi-graph-up-arrow accent"></i></div>
+      <div class="kpi-value tabular" data-count="{{ total|round(0, 'floor')|int }}" data-prefix="₺">₺0</div>
+      <span class="xs muted">Tüm kampanyalarından elde edilen</span>
+    </div>
+    <div class="card spotlight kpi b-span-4 reveal" style="--d:.06s" data-animate>
+      <div class="kpi-top"><span>Tekil destekçi</span><i class="bi bi-people"></i></div>
+      <div class="kpi-value tabular" data-count="{{ donors }}">0</div>
+      <span class="xs muted">Kampanyalarına katkı sunan kişi</span>
+    </div>
+    <div class="card spotlight kpi b-span-4 reveal" style="--d:.12s" data-animate>
+      <div class="kpi-top"><span>Kampanya sayısı</span><i class="bi bi-grid-1x2"></i></div>
+      <div class="kpi-value tabular" data-count="{{ campaigns|length }}">0</div>
+      <span class="xs muted">Taslak, yayında ve tamamlananlar</span>
+    </div>
+  </div>
+
+  {% if campaigns %}
+    <div class="card reveal">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Kampanya</th>
+              <th>Durum</th>
+              <th style="min-width:190px">İlerleme</th>
+              <th>Destekçi</th>
+              <th>Bitiş</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in campaigns %}
+              <tr>
+                <td>
+                  <a class="t-title" href="{{ url_for('campaigns.detail', campaign_id=c.id) }}">{{ c.title }}</a>
+                  <div class="xs muted mt-1">
+                    {% for cat in c.categories %}{{ cat.name }}{{ ', ' if not loop.last }}{% endfor %}
+                  </div>
+                </td>
+                <td><span class="badge badge-{{ c.status_color }}">{{ c.status_label }}</span></td>
+                <td>
+                  <div class="flex justify-between xs mb-2">
+                    <b class="tabular">{{ c.current_amount|tl }}</b>
+                    <span class="muted tabular">{{ c.goal_amount|tl }} (%{{ c.progress|int }})</span>
+                  </div>
+                  {{ progress(c) }}
+                </td>
+                <td class="tabular">{{ c.donor_count }}</td>
+                <td class="small muted nowrap tabular">{{ c.end_date|tarih(true) }}</td>
+                <td>
+                  <div class="actions">
+                    <a href="{{ url_for('campaigns.detail', campaign_id=c.id) }}" class="btn btn-xs">Görüntüle</a>
+                    {% if c.status == 'draft' %}
+                      {{ post_button(url_for('campaigns.publish', campaign_id=c.id), 'Onaya gönder', 'btn btn-xs btn-primary', 'bi-send') }}
+                    {% endif %}
+                    {% if c.is_editable %}
+                      <a href="{{ url_for('campaigns.edit', campaign_id=c.id) }}" class="btn btn-xs"><i class="bi bi-pencil"></i></a>
+                    {% endif %}
+                    {% if c.status in ('draft', 'active', 'approved') %}
+                      {{ post_button(url_for('campaigns.cancel', campaign_id=c.id), 'İptal et', 'btn btn-xs btn-danger', 'bi-slash-circle', 'Kampanya iptal edilecek ve varsa alınan bağışlar iade edilecek. Emin misin?') }}
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty reveal">
+      <i class="bi bi-megaphone"></i>
+      <h3 style="color:var(--text)">Henüz bir kampanya başlatmadın</h3>
+      <p class="mt-2">Hikâyeni oluştur, taslak olarak kaydet veya doğrudan yönetici onayına gönder.</p>
+      <a href="{{ url_for('campaigns.create') }}" class="btn btn-primary mt-3"><i class="bi bi-plus-lg"></i> İlk kampanyanı başlat</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

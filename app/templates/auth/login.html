@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Giriş yap — Umut{% endblock %}
+{% block footer %}{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-visual">
+    <canvas class="hero-canvas" aria-hidden="true"></canvas>
+    <div class="hero-orb" aria-hidden="true"></div>
+    <div class="auth-hero">
+      <span class="eyebrow festive-only">Yeni Yıl · 2027</span>
+      <span class="eyebrow classic-only">Umut Bağış Platformu</span>
+      <h2 class="hero-title festive-only" style="font-size:clamp(3rem, 5.6vw, 5.2rem); margin:24px 0">
+        <span class="line"><span>Bir kalbe</span></span>
+        <span class="line"><span><em>dokun,</em> yeni yılı</span></span>
+        <span class="line"><span><span class="accent-word">ışıt.</span></span></span>
+      </h2>
+      <h2 class="hero-title classic-only" style="font-size:clamp(3rem, 5.6vw, 5.2rem); margin:24px 0">
+        <span class="line"><span>Bir iyilikle</span></span>
+        <span class="line"><span><em>hayatları</em></span></span>
+        <span class="line"><span><span class="accent-word">değiştir.</span></span></span>
+      </h2>
+      <p class="lead festive-only">Paylaştığın her umut, bu kış bir başkasının en güzel hikâyesine dönüşsün.</p>
+      <p class="lead classic-only">Şeffaf, onaylı kampanyalarla desteğinin izini ilk günden son güne kadar takip et.</p>
+    </div>
+  </div>
+
+  <div class="auth-form">
+    <div class="auth-form-inner reveal">
+      <span class="eyebrow">Tekrar hoş geldin</span>
+      <h1>Giriş yap</h1>
+      <p class="muted mb-4">Hesabın yok mu? <a class="link" href="{{ url_for('auth.register') }}">Ücretsiz kayıt ol</a></p>
+
+      <form method="post" class="form-grid">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="field">
+          <label class="label" for="email">E-posta</label>
+          <label class="input-icon"><i class="bi bi-envelope"></i>
+            <input class="input" id="email" type="email" name="email" value="{{ email }}" required autocomplete="email" placeholder="ornek@eposta.com" autofocus>
+          </label>
+        </div>
+        <div class="field">
+          <label class="label" for="password">Şifre</label>
+          <label class="input-icon"><i class="bi bi-lock"></i>
+            <input class="input" id="password" type="password" name="password" required autocomplete="current-password" placeholder="••••••••">
+          </label>
+        </div>
+        <label class="switch"><input type="checkbox" name="remember" value="1"><span class="track"></span>Beni hatırla</label>
+        <button class="btn btn-primary btn-lg btn-block magnetic" data-strength="0.15" type="submit"><span class="btn-label">Giriş yap <i class="bi bi-arrow-right arrow"></i></span></button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

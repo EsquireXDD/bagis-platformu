@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress, post_button %}
+{% block title %}Kampanya Yönetimi — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head" style="padding-bottom:28px">
+  <div class="container">
+    <span class="eyebrow reveal">Yönetim</span>
+    <h1 class="reveal" style="--d:.05s">Kampanyalar</h1>
+    <p class="lead reveal" style="--d:.1s">Tüm kampanyaları duruma göre filtrele, onayla veya iptal et.</p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:96px">
+  {% include "admin/_nav.html" %}
+
+  <div class="cat-pills reveal">
+    {% set filters = [('', 'Tümü'), ('active', 'Onay Bekliyor'), ('approved', 'Yayında'), ('completed', 'Tamamlandı'), ('draft', 'Taslak'), ('cancelled', 'İptal Edildi')] %}
+    {% for key, label in filters %}
+      <a href="{{ url_for('admin.campaigns', durum=key) if key else url_for('admin.campaigns') }}" class="cat-pill {{ 'active' if status == key }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+
+  {% if campaigns %}
+    <div class="card reveal">
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Kampanya</th>
+              <th>Sahibi</th>
+              <th>Durum</th>
+              <th style="min-width:170px">İlerleme</th>
+              <th>Bitiş</th>
+              <th>İşlemler</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in campaigns %}
+              <tr>
+                <td>
+                  <a class="t-title" href="{{ url_for('campaigns.detail', campaign_id=c.id) }}">{{ c.title }}</a>
+                  <div class="xs muted mt-1">
+                    {% for cat in c.categories %}{{ cat.name }}{{ ', ' if not loop.last }}{% endfor %}
+                  </div>
+                </td>
+                <td class="small muted">{{ c.creator.name }}</td>
+                <td><span class="badge badge-{{ c.status_color }}">{{ c.status_label }}</span></td>
+                <td>
+                  <div class="flex justify-between xs mb-2">
+                    <b class="tabular">{{ c.current_amount|tl }}</b>
+                    <span class="muted tabular">{{ c.goal_amount|tl }}</span>
+                  </div>
+                  {{ progress(c) }}
+                </td>
+                <td class="small dim nowrap tabular">{{ c.end_date|tarih(true) }}</td>
+                <td>
+                  <div class="actions">
+                    {% if c.status == 'active' %}
+                      {{ post_button(url_for('admin.approve', campaign_id=c.id), 'Onayla', 'btn btn-xs btn-success', 'bi-check-lg') }}
+                      {{ post_button(url_for('admin.reject', campaign_id=c.id), 'Reddet', 'btn btn-xs btn-danger', 'bi-x-lg', 'Kampanya reddedilsin mi?') }}
+                    {% elif c.status == 'approved' %}
+                      {{ post_button(url_for('admin.reject', campaign_id=c.id), 'İptal et', 'btn btn-xs btn-danger', 'bi-slash-circle', 'Kampanya iptal edilip bağışlar iade edilecek. Emin misin?') }}
+                    {% endif %}
+                    <a href="{{ url_for('campaigns.detail', campaign_id=c.id) }}" class="btn btn-xs">Detay</a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% else %}
+    <div class="empty reveal">
+      <i class="bi bi-inbox"></i>
+      Bu filtrede kampanya bulunamadı.
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

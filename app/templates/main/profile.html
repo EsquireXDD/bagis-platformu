@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Profilim — Umut{% endblock %}
+
+{% block content %}
+<section class="page-head" style="padding-bottom:32px">
+  <div class="container">
+    <span class="eyebrow reveal">Hesap ayarları</span>
+    <h1 class="reveal" style="--d:.05s">Profilim &amp; <span class="text-gradient">Ödeme Bilgileri.</span></h1>
+    <p class="lead reveal" style="--d:.1s">Kampanyalarından toplanan bağışların sana aktarılabilmesi için banka ve IBAN bilgilerini buradan yönetebilirsin.</p>
+  </div>
+</section>
+
+<section class="container" style="padding-bottom:96px">
+  <!-- Üst özet şeridi -->
+  <div class="bento mb-4">
+    <div class="card spotlight kpi b-span-4 reveal">
+      <div class="kpi-top"><span>Hesap</span><i class="bi bi-person-circle accent"></i></div>
+      <div class="flex items-center gap-3">
+        <span class="avatar avatar-lg">{% if current_user.avatar_url %}<img src="{{ current_user.avatar_url }}" alt="{{ current_user.name }}">{% else %}{{ current_user.name[:1] }}{% endif %}</span>
+        <div>
+          <div style="font-weight:600; font-size:1.15rem">{{ current_user.name }}</div>
+          <div class="xs muted">{{ current_user.email }}</div>
+        </div>
+      </div>
+      <div class="xs dim">Üyelik: {{ current_user.created_at|tarih }}</div>
+    </div>
+    <div class="card spotlight kpi b-span-4 reveal" style="--d:.06s">
+      <div class="kpi-top"><span>Telefon Doğrulama</span><i class="bi bi-phone"></i></div>
+      {% if current_user.phone_verified %}
+        <div class="flex items-center gap-2"><span class="badge badge-success">Doğrulandı</span><span class="small tabular muted">{{ current_user.phone or '' }}</span></div>
+      {% else %}
+        <div class="flex items-center justify-between gap-2 wrap">
+          <span class="badge badge-warning">Doğrulanmadı</span>
+          <a href="{{ url_for('auth.verify_phone', next=url_for('main.profile')) }}" class="btn btn-xs btn-primary">Doğrula</a>
+        </div>
+      {% endif %}
+      <span class="xs muted">Kampanya açabilmek için SMS doğrulaması</span>
+    </div>
+    <div class="card spotlight kpi b-span-4 reveal" style="--d:.12s">
+      <div class="kpi-top"><span>Banka / IBAN</span><i class="bi bi-bank"></i></div>
+      {% if current_user.has_bank_info %}
+        <div><span class="badge badge-success">Kayıtlı</span></div>
+        <div class="xs mono muted">{{ current_user.bank_name }} · {{ current_user.masked_iban }}</div>
+      {% else %}
+        <div><span class="badge badge-warning">Eksik</span></div>
+        <span class="xs muted">Ödeme alabilmek için aşağıdan ekle</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="bento">
+    <!-- Sol: Banka ve IBAN Bilgileri (Ana Kart) -->
+    <div class="card card-pad-lg b-span-7 reveal">
+      <div class="flex justify-between items-center mb-3 wrap gap-2">
+        <div>
+          <h3>Banka &amp; IBAN Bilgileri</h3>
+          <p class="xs muted mt-1">Kampanyan tamamlandığında toplanan tutar bu hesaba aktarılır.</p>
+        </div>
+        <span class="tile-icon accent"><i class="bi bi-bank2"></i></span>
+      </div>
+
+      <form method="post" class="form-grid mt-3">
+        {{ csrf() }}
+        <input type="hidden" name="form_type" value="bank">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+        <div class="field">
+          <label class="label" for="bank_name">Banka</label>
+          <select class="select" id="bank_name" name="bank_name" required>
+            <option value="">Banka seçin…</option>
+            {% for b in banks %}
+              <option value="{{ b }}" {{ 'selected' if current_user.bank_name == b }}>{{ b }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="label" for="account_holder">Hesap sahibi ad soyad</label>
+          <label class="input-icon"><i class="bi bi-person-vcard"></i>
+            <input class="input" id="account_holder" name="account_holder" required minlength="3"
+                   value="{{ current_user.account_holder or current_user.name }}" placeholder="IBAN sahibinin tam adı">
+          </label>
+          <span class="hint">Banka hesabında kayıtlı resmi ad soyad ile birebir aynı olmalıdır.</span>
+        </div>
+
+        <div class="field">
+          <div class="flex justify-between items-center">
+            <label class="label" for="iban">IBAN</label>
+            <button type="button" class="btn btn-xs btn-ghost" onclick="(function(){let d='';for(let i=0;i<24;i++)d+=Math.floor(Math.random()*10);const s='TR'+d;document.getElementById('iban').value=s.match(/.{1,4}/g).join(' ');})()">
+              <i class="bi bi-magic accent"></i> Test IBAN oluştur
+            </button>
+          </div>
+          <label class="input-icon"><i class="bi bi-credit-card-2-front"></i>
+            <input class="input mono" id="iban" name="iban" required maxlength="32"
+                   value="{{ current_user.iban or '' }}" placeholder="TR00 0000 0000 0000 0000 0000 00"
+                   style="letter-spacing:0.06em; text-transform:uppercase">
+          </label>
+          <span class="hint">TR ile başlayan 26 haneli Türkiye IBAN numarası (test için yukarıdan rastgele üretebilirsin).</span>
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-primary btn-lg magnetic" data-strength="0.15">
+            <span class="btn-label"><i class="bi bi-check2-circle"></i> Banka bilgilerini kaydet</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Sağ: Profil Fotoğrafı + Kişisel Bilgiler + Şifre Değiştir -->
+    <div class="b-span-5 stack">
+      <div class="card card-pad reveal" style="--d:.04s">
+        <h3>Profil Fotoğrafı</h3>
+        <p class="xs muted mt-1">Bağışlarında, destekçi listelerinde ve kutlamalarda görünür.</p>
+        <div class="flex items-center gap-3 mt-3 wrap">
+          <span class="avatar avatar-xl" id="avatar-preview">
+            {% if current_user.avatar_url %}
+              <img src="{{ current_user.avatar_url }}" alt="{{ current_user.name }}">
+            {% else %}
+              {{ current_user.name[:1] }}
+            {% endif %}
+          </span>
+          <div class="grow">
+            <form method="post" enctype="multipart/form-data" class="form-grid" style="gap:10px">
+              {{ csrf() }}
+              <input type="hidden" name="form_type" value="avatar">
+              <input class="input" type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" required style="padding:10px 12px; font-size:.84rem">
+              <div class="flex gap-2 wrap">
+                <button type="submit" class="btn btn-primary btn-xs"><i class="bi bi-upload"></i> Fotoğrafı yükle</button>
+                {% if current_user.avatar_url %}
+                  <button type="submit" form="remove-avatar-form" class="btn btn-xs btn-danger">Kaldır</button>
+                {% endif %}
+              </div>
+            </form>
+            {% if current_user.avatar_url %}
+              <form id="remove-avatar-form" method="post" style="display:none">
+                {{ csrf() }}
+                <input type="hidden" name="form_type" value="remove_avatar">
+              </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-pad reveal" style="--d:.06s">
+        <h3>Kişisel Bilgiler</h3>
+        <form method="post" class="form-grid mt-3">
+          {{ csrf() }}
+          <input type="hidden" name="form_type" value="profile">
+          <div class="field">
+            <label class="label" for="p_name">Ad soyad</label>
+            <input class="input" id="p_name" name="name" value="{{ current_user.name }}" required minlength="2">
+          </div>
+          <div class="field">
+            <label class="label">E-posta</label>
+            <input class="input" value="{{ current_user.email }}" disabled style="opacity:.6">
+          </div>
+          <div><button type="submit" class="btn btn-sm">Bilgileri güncelle</button></div>
+        </form>
+      </div>
+
+      <div class="card card-pad reveal" style="--d:.12s">
+        <h3>Şifre Değiştir</h3>
+        <form method="post" class="form-grid mt-3">
+          {{ csrf() }}
+          <input type="hidden" name="form_type" value="password">
+          <div class="field">
+            <label class="label" for="current_password">Mevcut şifre</label>
+            <input class="input" id="current_password" type="password" name="current_password" required>
+          </div>
+          <div class="field">
+            <label class="label" for="new_password">Yeni şifre</label>
+            <input class="input" id="new_password" type="password" name="new_password" required minlength="6" placeholder="Büyük, küçük harf ve sembol">
+          </div>
+          <div class="field">
+            <label class="label" for="new_password2">Yeni şifre (tekrar)</label>
+            <input class="input" id="new_password2" type="password" name="new_password2" required minlength="6">
+          </div>
+          <div><button type="submit" class="btn btn-sm">Şifreyi güncelle</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

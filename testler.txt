@@ -1,0 +1,14 @@
+Bağışçı, Kampanya ve Tutarları Birleştirme (JOIN Testi)
+
+SELECT 
+    users.name AS Bagisci_Adi, 
+    campaigns.title AS Kampanya_Adi, 
+    donations.amount AS Bagis_Miktari, 
+    donations.payment_status AS Odeme_Durumu
+FROM donations
+JOIN users ON donations.user_id = users.id
+JOIN campaigns ON donations.campaign_id = campaigns.id;
+
+
+Kampanyaları Kategorileriyle Listeleme (Many-to-Many Testi)
+
