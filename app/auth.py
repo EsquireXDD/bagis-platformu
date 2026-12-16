@@ -133,8 +133,6 @@ def verify_phone():
             formatted = _normalize_tr_phone(request.form.get("phone", ""))
             if not formatted:
                 flash("Geçerli bir Türkiye cep telefonu numarası girin (örn. 05XX XXX XX XX).", "danger")
-            elif User.query.filter(User.phone == formatted, User.phone_verified.is_(True), User.id != current_user.id).first():
-                flash("Bu telefon numarası zaten kullanılıyor.", "danger")
             elif twilio_mode:
                 ok, err = send_sms_otp(formatted)
                 if not ok:
@@ -153,10 +151,6 @@ def verify_phone():
             pending_phone = session.get("pending_phone")
             if not pending_phone:
                 flash("Önce telefon numaranızı girip doğrulama kodu isteyin.", "warning")
-            elif User.query.filter(User.phone == pending_phone, User.phone_verified.is_(True), User.id != current_user.id).first():
-                session.pop("pending_phone", None)
-                session.pop("phone_otp", None)
-                flash("Bu telefon numarası zaten kullanılıyor.", "danger")
             elif twilio_mode:
                 ok, err = check_sms_otp(pending_phone, entered)
                 if not ok:
